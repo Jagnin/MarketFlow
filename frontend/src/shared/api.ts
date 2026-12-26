@@ -1,0 +1,61 @@
+export type Product = { id: number; name: string; demo: boolean }
+export type Version = {
+  number: number
+  title: string
+  filename: string
+  created_at: string
+  source: string
+  size: number
+  sections: number
+}
+
+export type DocumentInfo = { id: number; name: string; versions: Version[] }
+export type Block = { kind: string; text: string; line: number }
+export type Snapshot = { markdown: string; blocks: Block[] }
+export type Imported = { document_id: number; number: number }
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch('/api/products' + path, {
+    ...options,
+    headers: { 'X-MarketFlow': '1', ...options.headers },
+  }).catch(error => {
+    if (error.name === 'AbortError') throw error
+    throw new Error('无法连接本机服务，请检查 MarketFlow 是否仍在运行。')
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : '请求失败，请刷新后重试。')
+  }
+  return response.json()
+}
+
+export const api = {
+  products: (signal: AbortSignal) => request<Product[]>('', { signal }),
+  create: (name: string) => request<Product>('', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  }),
+  documents: (id: number, signal: AbortSignal) =>
+    request<DocumentInfo[]>('/' + id + '/documents', { signal }),
+  snapshot: (product: number, doc: number, version: number, signal: AbortSignal) =>
+    request<Snapshot>(`/${product}/documents/${doc}/versions/${version}`, { signal }),
+  upload(product: number, file: File, source: string, doc?: number) {
+    const body = new FormData()
+    body.set('file', file)
+    body.set('source', source.trim())
+    const suffix = doc ? '/' + doc + '/versions' : ''
+    return request<Imported>('/' + product + '/documents' + suffix, { method: 'POST', body })
+  },
+}
+
+export function dateText(value: string) {
+  return new Date(value).toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  })
+}
+
+export function fileSize(bytes: number) {
+  return bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KiB'
+}
