@@ -18,6 +18,7 @@ MODULES: tuple[tuple[str, Source], ...] = (
     ("/health", "database"),
     ("/dashboard", "dashboard"),
     ("/assets", "assets"),
+    ("/prompts", "prompts"),
     ("/jobs", "jobs"),
     ("/accounts", "accounts"),
     ("/publishing", "publishing"),

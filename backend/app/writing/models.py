@@ -17,6 +17,8 @@ class DraftRun(Base):
     model: Mapped[str]
     state: Mapped[str]
     brief: Mapped[dict] = mapped_column(JSON)
+    # Local templates and older runs predate version tracking. Zero means built-in.
+    prompt_versions: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     body: Mapped[str | None] = mapped_column(Text, deferred=True)
     input_tokens: Mapped[int | None]
     output_tokens: Mapped[int | None]

@@ -88,6 +88,7 @@ function Preview({ job: { product_id, id, kind } }: { job: Job }) {
     return response.json()
   }, [product_id, id, kind])
   return <AsyncView load={load}>{result => result instanceof Blob ? <ImagePreview image={result} /> : <>
+    <small>图文策划 · {result.prompt_version ? 'v' + result.prompt_version : '内置'}</small>
     <p className="muted">{modelLabel(result.model)} · {localModel(result.model)
       ? '本机推理' : result.input_tokens === null || result.output_tokens === null
         ? '用量待核对，预留 ' + yuan(result.cost_micro) : '费用估算 ' + yuan(result.cost_micro)}</p>

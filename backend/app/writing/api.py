@@ -12,6 +12,7 @@ from app.providers.catalog import MAX_OUTPUT
 from app.system.preferences import effective_settings
 
 from . import service
+from .confirmations import check_prompts
 from .models import DraftRun
 from .schemas import (
     Batch,
@@ -93,6 +94,7 @@ def prepare_preview(
         model=provider.model,
         provider=provider.public(),
         messages=items[0].messages,
+        prompt_labels=[item.label() for item in items],
         additional=[item.messages for item in items[1:]],
         estimate_micro=estimate,
         max_tokens=MAX_OUTPUT,
@@ -122,6 +124,7 @@ def paid(
         if not body.confirm_charge:
             raise HTTPException(403, "请先确认本次外发内容和费用。")
         items = request.app.state.confirmations.take(body.ticket, product_id, settings, batch=batch)
+        check_prompts(db, items)
         return items, settings
 
     if submission.background(request):

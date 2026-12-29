@@ -128,7 +128,8 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
       throw new Error('策划建议不完整，已保留当前方案。')
     }
     const pages = arrange(result.pages)
-    setReceipt(receipt)
+    const prompt = result.prompt_version ? 'v' + result.prompt_version : '内置'
+    setReceipt(receipt + ' · 图文策划 · ' + prompt)
     art.clear()
     edit({ pages })
     select(0)

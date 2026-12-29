@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.system.preferences import billing_changed
+from app.writing.confirmations import Prepared
 from app.writing.models import DraftRun
 
 from .models import Job
@@ -73,6 +74,7 @@ def dispatch(
     runs: list[DraftRun],
     index: int,
     settings: Settings,
+    item: Prepared,
     *,
     overrun: bool = False,
 ) -> str | None:
@@ -80,13 +82,16 @@ def dispatch(
     db.execute(text("BEGIN IMMEDIATE"))
     job = db.get(Job, job_id, populate_existing=True) if job_id else None
     changed = billing_changed(db, settings)
-    if overrun or changed or (job and job.status != "running"):
+    prompt_changed = item.changed(db)
+    if overrun or changed or prompt_changed or (job and job.status != "running"):
         for remaining in runs[index:]:
             remaining.state = "skipped"
             remaining.cost_micro = 0
         db.commit()
         if overrun:
             return "用量回执超过本次预留，已停止后续写稿。请先核对费率和服务商账单。"
+        if prompt_changed:
+            return "提示词已变化，请重新预览并确认。"
         return "模型或预算已调整，请重新预览并确认。" if changed else "已停止后续写稿。"
     if job:
         job.sent = index + 1

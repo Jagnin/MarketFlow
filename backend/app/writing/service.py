@@ -10,13 +10,14 @@ from app.library.markdown import read_blocks
 from app.library.models import Document, Product, Version
 from app.library.service import get_version
 from app.planning.models import PlanCharge
+from app.prompts.service import Active, current
 from app.providers import client
 from app.providers.catalog import TEMPLATE, Provider
 from app.review.models import Revision
 from app.system.preferences import check_billing
 
 from . import prompt
-from .confirmations import Prepared
+from .confirmations import Prepared, check_prompts
 from .models import DraftRun
 from .schemas import (
     Batch,
@@ -60,6 +61,8 @@ def prepare(
         else [Target(kind=selection.kind, channel=selection.channel)]
     )
     result = []
+    builtin = Active(0, 0, "")
+    style = current(db, product_id, "writing") if provider != TEMPLATE else builtin
     for target in targets:
         brief = Brief(
             product=product,
@@ -69,9 +72,20 @@ def prepare(
             channel=target.channel,
             excerpts=excerpts,
         )
-        messages = prompt.messages(brief)
+        platform = (
+            current(db, product_id, "platform", target.channel) if provider != TEMPLATE else builtin
+        )
+        messages = prompt.messages(brief, style.content, platform.content)
         result.append(
-            Prepared(product_id, version_id, brief, messages, provider.estimate(messages))
+            Prepared(
+                product_id,
+                version_id,
+                brief,
+                messages,
+                provider.estimate(messages),
+                style,
+                platform,
+            )
         )
     return tuple(result)
 
@@ -168,6 +182,12 @@ def create_runs(db: Session, items: tuple[Prepared, ...], model: str, now: str) 
             model=model,
             state="pending",
             brief=item.brief.model_dump(),
+            prompt_versions=None
+            if model == "mock"
+            else {
+                "writing": item.style.number,
+                "platform": item.platform.number,
+            },
             cost_micro=0 if model == "mock" else item.estimate,
         )
         db.add(run)
@@ -194,6 +214,7 @@ def generate(
     # Reserve all selected calls atomically, then release the write lock before any I/O.
     db.execute(text("BEGIN IMMEDIATE"))
     check_billing(db, settings)
+    check_prompts(db, items)
     now = timestamp()
     check_budget(budget(db, settings, now), sum(item.estimate for item in items))
     provider = settings.target()
@@ -205,7 +226,7 @@ def generate(
     drafts = []
     overrun = False
     for item, run in zip(items, runs, strict=True):
-        stopped = jobs.dispatch(db, job_id, runs, len(drafts), settings, overrun=overrun)
+        stopped = jobs.dispatch(db, job_id, runs, len(drafts), settings, item, overrun=overrun)
         if stopped:
             return BatchResult(drafts=drafts, skipped=len(runs) - len(drafts), error=stopped)
         result = client.complete(provider, item.messages)
@@ -254,6 +275,7 @@ def summary(run: DraftRun) -> DraftInfo:
         id=run.id,
         created_at=run.created_at,
         model=run.model,
+        prompt_versions=run.prompt_versions,
         topic=run.brief["topic"],
         kind=run.brief["kind"],
         channel=run.brief["channel"],

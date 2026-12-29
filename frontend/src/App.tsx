@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   ChartNoAxesCombined, Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
-  Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, Trees, UsersRound, X,
+  Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, Trees, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
 import { AsyncView } from './shared/AsyncView'
@@ -30,9 +30,16 @@ const Assets = lazy(() => import('./features/assets/Assets').then(
   </div> }),
 ))
 
+const Prompts = lazy(() => import('./features/prompts/Prompts').catch(() => ({
+  default: () => <div className="empty" role="alert">
+    <p>无法加载提示词管理，请确认本机服务已启动，再刷新页面。</p>
+    <button className="button" onClick={() => location.reload()}>刷新页面</button>
+  </div>,
+})))
+
 const routes = {
   board: '', dashboard: '#dashboard', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
-  publish: '#publish', library: '#library', assets: '#assets', history: '#history', settings: '#settings',
+  publish: '#publish', library: '#library', assets: '#assets', prompts: '#prompts', history: '#history', settings: '#settings',
 }
 type Page = keyof typeof routes | number
 
@@ -91,7 +98,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const current = products.find(p => p.id === selected) ?? (missingProduct ? undefined : products[0])
   const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
-    { library: '产品资料', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
+    { library: '产品资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
       dashboard: '运营概览', assets: '素材中心', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
 
   useEffect(() => {
@@ -140,7 +147,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   function switchTo(p: Product) {
     if (!allowLeave(editing)) return
     const next = view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
-      || view === 'accounts' || view === 'publish' || view === 'assets' ? view : 'library'
+      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' ? view : 'library'
     setPublishItem(undefined)
     setSelected(p.id)
     setView(next)
@@ -193,6 +200,8 @@ function Workspace({ initial }: { initial: Product[] }) {
           onClick={() => navigate('library')}><LibraryBig />产品资料</button>
         <button className="nav-item" aria-current={view === 'assets' ? 'page' : undefined}
           onClick={() => navigate('assets')}><Images />素材中心</button>
+        <button className="nav-item" aria-current={view === 'prompts' ? 'page' : undefined}
+          onClick={() => navigate('prompts')}><TextQuote />提示词管理</button>
         <button className="nav-item" aria-current={view === 'history' ? 'page' : undefined}
           onClick={() => navigate('history')}><History />版本记录</button>
       </nav>
@@ -248,6 +257,9 @@ function Workspace({ initial }: { initial: Product[] }) {
           review={() => navigate('queue')} accounts={() => navigate('accounts')} open={navigate} guard={setEditing} />}
         {view === 'accounts' && <Accounts key={current.id} product={current.id} />}
         {view === 'dashboard' && <Dashboard product={current.id} navigate={navigate} />}
+        {view === 'prompts' && <Suspense fallback={<div className="empty" role="status">正在打开提示词管理…</div>}>
+          <Prompts key={current.id} product={current.id} guard={setEditing} write={() => writeFrom()} />
+        </Suspense>}
         {view === 'assets' && <Suspense fallback={<div className="empty" role="status">正在打开素材中心…</div>}>
           <Assets key={current.id} product={current.id} open={navigate} />
         </Suspense>}
@@ -272,6 +284,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>在「运营概览」查看当前产品近 7 天或 30 天的创作、账号日报、发布记录和费用。账号数据需要手动录入。</li>
         <li>选择「导入资料」，上传不超过 1 MiB 的 UTF-8 Markdown 文件，按需填写来源。</li>
         <li>在「素材中心」给图片命名、分类，查看引用或保存品牌模板。在审核页点「从素材库选择」复用图片，采用后会生成需要重审的新草稿。</li>
+        <li>在「提示词管理」保存写作风格、平台偏好和图文策划版本。先用虚构样本预览，生成后可对比 AI 初稿。保存和切换版本不调用模型。</li>
         <li>修订已有资料时选择「添加版本」。在版本菜单中切换快照，或从「版本记录」打开历史原文。</li>
         <li>「阅读」按段落显示内容，「原文」保留 Markdown 标记。链接、图片和 HTML 仅作文字展示。</li>
         <li>在「AI 写稿」中选段，选择不同平台和稿型，同题生成的稿件可以独立审核。</li>

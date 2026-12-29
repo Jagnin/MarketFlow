@@ -21,6 +21,7 @@ type Budget = {
 export type DraftInfo = Pick<Selection, 'topic' | 'kind' | 'channel'> & {
   id: number
   model: string
+  prompt_versions?: { writing: number; platform: number } | null
   created_at: string
 }
 
@@ -41,6 +42,7 @@ export type Desk = { enabled: boolean; provider?: ProviderInfo; budget: Budget; 
 
 export type Preview = {
   ticket: string
+  prompt_labels?: string[]
   provider?: ProviderInfo
   model: string
   messages: { role: string; content: string }[]

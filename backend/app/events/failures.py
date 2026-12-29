@@ -16,7 +16,7 @@ def model_failure(status: int, detail: object) -> str | None:
         return None
     if "用量回执超过本次预留" in text:
         return "provider_overrun"
-    if "模型或预算已调整" in text:
+    if "模型或预算已调整" in text or "提示词已变化" in text:
         return "job_conflict"
     if "等待文本服务超时" in text:
         return "timeout"

@@ -71,10 +71,16 @@ class Confirmation(BaseModel):
     confirm_charge: StrictBool
 
 
+class PromptVersions(BaseModel):
+    writing: int
+    platform: int
+
+
 class DraftInfo(BaseModel):
     id: int
     created_at: str
     model: str
+    prompt_versions: PromptVersions | None = Field(None, exclude_if=lambda x: x is None)
     topic: str
     kind: Format
     channel: Channel
@@ -110,6 +116,7 @@ class Desk(BaseModel):
 
 class Preview(BaseModel):
     ticket: str
+    prompt_labels: list[str] = Field(default_factory=list)
     model: str
     provider: ProviderInfo
     messages: list[dict[str, str]]

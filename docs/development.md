@@ -246,3 +246,13 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 3. [复用接口](../backend/app/assets/api.py)接收素材条目编号、素材版本、目标稿件和位置。锁定稿件后校验产品归属、当前稿件版本和最新审核事件，将原有图片交给通用配图保存流程。删除时也先获取写锁，再检查全部引用。条目编号自增且不重复使用，避免旧确认误删新素材。
 4. [品牌模板](../backend/app/assets/templates.py)将选中的模板值复制为当前产品的默认设置。默认设置和已保存方案都有各自的快照，删除模板不会改变它们。
 5. 回归入口包括[历史迁移](../backend/tests/test_asset_catalog.py)、[图片接口与并发](../backend/tests/test_asset_images.py)、[模板接口](../backend/tests/test_asset_templates.py)、[图库操作](../frontend/e2e/assets.spec.ts)、[跨稿复用](../frontend/e2e/asset-picker.spec.ts)和[模板预览](../frontend/e2e/asset-templates.spec.ts)。
+
+## Phase 6.8 提示词管理
+
+用户操作见[提示词与版本指南](prompts.md)。可以顺着一次「启用旧版」来理解两个编号的区别。
+
+1. [数据库迁移](../backend/migrations/versions/0016_prompts.py)为每个产品、用途和平台保留版本历史。版本号标记文字，启用序号标记选择动作。从 v1 切换到 v2 再回到 v1，文字相同，启用序号已经改变。旧确认不能继续使用。
+2. 在 `/api/products/{product_id}/prompts` 下，GET 返回每项历史，POST 新增并启用，PUT 指向已有版本，版本号 0 恢复内置规则。[版本服务](../backend/app/prompts/service.py)在写入事务内核对启用序号。两个窗口同时修改时，后保存的窗口收到 409。POST `/example` 使用固定虚构样本和真实消息构造函数，不签发确认凭证。
+3. [写稿](../backend/app/writing/service.py)把写作和对应平台的偏好放进用户数据，[策划](../backend/app/planning/service.py)只加图文策划偏好。系统约束保持在服务端。估算和调用使用同一份消息。确认、队列执行和逐份发出前核对版本，批次中途变化时保留已完成结果并结算剩余预留。
+4. 每份 AI 写稿记录只增加两个版本号。编号 0 表示内置，空值表示旧记录或模板。初稿对比从写稿时的目标平台与产品历史找回自定义文字，不追溯旧程序的系统消息。策划建议按原有临时预览规则处理。
+5. 回归测试覆盖[存储与迁移](../backend/tests/test_prompt_versions.py)、[写稿与预算](../backend/tests/test_prompt_writing.py)、[策划兼容性](../backend/tests/test_prompt_planning.py)、[编辑和冲突处理](../frontend/e2e/prompts.spec.ts)与[初稿对比](../frontend/e2e/prompt-comparison.spec.ts)。

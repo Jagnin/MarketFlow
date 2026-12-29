@@ -26,6 +26,8 @@ from .library.markdown import MAX_BYTES
 from .planning.api import router as planning_router
 from .planning.brand import router as brand_router
 from .planning.service import Prepared as PreparedPlan
+from .prompts.api import router as prompts_router
+from .prompts.example import router as example_router
 from .publishing.api import router as publishing_router
 from .review.api import router as review_router
 from .review.covers import MAX_COVER_BYTES
@@ -78,6 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not size.isdecimal() or "transfer-encoding" in headers:
                 return error(411, "请使用带文件长度的请求。")
             path = request.url.path.rstrip("/")
+            if "/prompts" in path and (len(size) > 5 or int(size) > 8192):
+                return error(413, "提示词请求过大，请缩短内容。")
             if path.startswith("/api/settings") and (len(size) > 5 or int(size) > 4096):
                 return error(413, "设置请求过大，请核对提交内容。")
             is_cover = path.endswith(
@@ -124,6 +128,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查产品与任务编号。")
+        if "/prompts" in request.url.path:
+            return error(
+                422,
+                "请检查适用范围和版本。名称限 1 至 40 字，提示词限 1 至 600 字纯文本，请勿填写密钥、密码或登录凭据。",
+            )
         if "/assets/templates" in request.url.path:
             return error(422, "请检查模板名、品牌名称、字体、配色和确认状态。")
         if "/assets/images" in request.url.path:
@@ -173,6 +182,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(IntegrityError)
     async def conflict(_request: Request, _exc: IntegrityError):
+        if "/prompts" in _request.url.path:
+            return error(409, "提示词已变化，请刷新后核对。")
         if "/publishing" in _request.url.path:
             return error(409, "发布记录已变化，请刷新后核对。")
         if "/plan" in _request.url.path:
@@ -214,6 +225,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(templates_router)
     app.include_router(images_router)
+    app.include_router(prompts_router)
+    app.include_router(example_router)
     app.include_router(accounts_router)
     app.include_router(writing_router)
     app.include_router(review_router)

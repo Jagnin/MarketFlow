@@ -17,6 +17,7 @@ export type Planning = { enabled: boolean; provider?: ProviderInfo; plan: Plan |
 export type Suggestion = {
   pages: PlanPage[]
   model: string
+  prompt_version?: number
   cost_micro: number
   input_tokens: number | null
   output_tokens: number | null

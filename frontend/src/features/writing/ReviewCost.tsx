@@ -64,6 +64,7 @@ export function ReviewCost({ planning, preview, busy, close, confirm, job, backg
   const [agreed, setAgreed] = useState(false)
   const submitted = useRef(false)
   const prompts = [preview.messages, ...(preview.additional ?? [])]
+  const shared = prompts.every(messages => messages[0].content === preview.messages[0].content)
   const pending = job && active(job)
   // The ticket's destination is authoritative, even if another tab changed the workspace.
   const provider = preview.provider
@@ -92,9 +93,11 @@ export function ReviewCost({ planning, preview, busy, close, confirm, job, backg
       <p className="muted">共 {prompts.length} 次独立调用，每次最多输出 {preview.max_tokens} token。遇到错误会停止。确认有效期 5 分钟。
         {!local && '费用按配置费率估算，实际扣费以服务商账单为准。'}</p>
       {!local && <BudgetNote budget={preview.budget} />}
-      <details><summary>{planning ? '图文策划要求' : '共同的系统写作要求'}</summary><pre>{preview.messages[0].content}</pre></details>
+      {shared && <details><summary>{planning ? '图文策划要求' : '共同的系统写作要求'}</summary><pre>{preview.messages[0].content}</pre></details>}
       {prompts.map((messages, i) => <details open key={i}>
         <summary>第 {i + 1} 次发送的数据</summary>
+        {preview.prompt_labels?.[i] && <small>{preview.prompt_labels[i]}</small>}
+        {!shared && <details><summary>本次系统写作要求</summary><pre>{messages[0].content}</pre></details>}
         <pre>{messages[1].content}</pre>
       </details>)}
       {planning && <p className="form-hint">策划成功后会替换窗口里的逐页内容，并清空未采用的图片预览。再次保存或采用时才会更新本机方案。</p>}

@@ -9,6 +9,7 @@ from app.db import Base
 from app.jobs import models as job_models  # noqa: F401
 from app.library import models  # noqa: F401
 from app.planning import models as planning_models  # noqa: F401
+from app.prompts import models as prompt_models  # noqa: F401
 from app.publishing import models as publishing_models  # noqa: F401
 from app.review import models as review_models  # noqa: F401
 from app.system import models as system_models  # noqa: F401

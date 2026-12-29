@@ -63,6 +63,7 @@ class Brief(Expected):
 
 class Suggestion(Suggestions):
     model: str
+    prompt_version: int = Field(default=0, ge=0, exclude_if=lambda value: value == 0)
     cost_micro: int
     input_tokens: int | None
     output_tokens: int | None

@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.jobs import state as jobs
+from app.prompts.service import Active
+from app.prompts.service import current as current_prompt
 from app.providers import client
 from app.providers.catalog import MAX_OUTPUT, Provider
 from app.review.models import Revision
@@ -84,6 +86,18 @@ class Prepared:
     messages: list[dict[str, str]]
     max_tokens: int
     estimate: int
+    preference: Active
+
+    @property
+    def prompt_label(self) -> str:
+        version = f"v{self.preference.number}" if self.preference.number else "内置"
+        return f"图文策划 · {version}"
+
+
+def check_prompt(db: Session, item: Prepared) -> None:
+    # The activation revision changes even if the original version is reselected.
+    if current_prompt(db, item.product_id, "planning") != item.preference:
+        raise HTTPException(409, "提示词已变化，请重新预览并确认。")
 
 
 def prepare(
@@ -91,10 +105,11 @@ def prepare(
 ) -> Prepared:
     run, current, _ = lock_current(db, product_id, run_id, brief)
     require_xhs(current)
-    messages = prompt.messages(current, run.brief["topic"], brief)
+    preference = current_prompt(db, product_id, "planning")
+    messages = prompt.messages(current, run.brief["topic"], brief, preference.content)
     max_tokens = max(MAX_OUTPUT, 256 + 512 * brief.count)
     estimate = provider.estimate(messages, max_tokens=max_tokens)
-    return Prepared(product_id, run_id, brief, messages, max_tokens, estimate)
+    return Prepared(product_id, run_id, brief, messages, max_tokens, estimate, preference)
 
 
 def generate(
@@ -103,6 +118,7 @@ def generate(
     # Serialize with writing reservations. Release the lock before waiting for the model.
     _, current, _ = lock_current(db, item.product_id, item.run_id, item.brief)
     require_xhs(current)
+    check_prompt(db, item)
     check_billing(db, settings)
     now = writing.timestamp()
     writing.check_budget(writing.budget(db, settings, now), item.estimate)
@@ -141,6 +157,7 @@ def generate(
     return Suggestion(
         pages=pages.pages,
         model=charge.model,
+        prompt_version=item.preference.number,
         cost_micro=charge.cost_micro,
         input_tokens=charge.input_tokens,
         output_tokens=charge.output_tokens,

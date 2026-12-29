@@ -35,7 +35,7 @@ def test_backfill_existing_history_and_source_only_images(tmp_path):
         config = migration_config()
         with engine.connect() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, "0013_settings")
+            command.upgrade(config, "head")
         seed_examples(engine)
         with Session(engine, expire_on_commit=False) as db:
             selection = Selection.model_validate(sample.CHOICE)
@@ -51,6 +51,11 @@ def test_backfill_existing_history_and_source_only_images(tmp_path):
             second = append_revision(db, first, image_ids=[rendered.id, page.id], title="早期排版")
             append_revision(db, second, image_ids=[page.id], title="保留一张")
             db.commit()
+        # The current ORM writes newer columns. Build the fixture with its matching
+        # schema, then exercise the complete upgrade from a real pre-library file.
+        with engine.connect() as connection:
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0013_settings")
         migrate(engine)
         with Session(engine) as db:
             rows = db.scalars(select(AssetItem)).all()

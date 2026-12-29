@@ -6,8 +6,10 @@ from threading import Lock
 from time import monotonic
 
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.prompts.service import Active, current
 
 from .schemas import Brief
 
@@ -19,6 +21,24 @@ class Prepared:
     brief: Brief
     messages: list[dict[str, str]]
     estimate: int
+    style: Active
+    platform: Active
+
+    def changed(self, db: Session) -> bool:
+        return self.style != current(db, self.product_id, "writing") or self.platform != current(
+            db, self.product_id, "platform", self.brief.channel
+        )
+
+    def label(self) -> str:
+        def version(active: Active) -> str:
+            return f"v{active.number}" if active.number else "内置"
+
+        return f"写作风格 · {version(self.style)}　{self.brief.channel} · {version(self.platform)}"
+
+
+def check_prompts(db: Session, items: tuple[Prepared, ...]) -> None:
+    if any(item.changed(db) for item in items):
+        raise HTTPException(409, "提示词已变化，请重新预览并确认。")
 
 
 class TicketStore[T]:

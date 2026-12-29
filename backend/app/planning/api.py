@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import Database
@@ -52,6 +53,7 @@ def preview(
         model=provider.model,
         provider=provider.public(),
         messages=item.messages,
+        prompt_labels=[item.prompt_label],
         estimate_micro=item.estimate,
         max_tokens=item.max_tokens,
         budget=budget,
@@ -73,6 +75,9 @@ def confirm(
 
     def prepare() -> Work:
         item, original = authorize()
+        # Validate before creating a job. Recheck under the dispatch lock after waiting.
+        db.execute(text("BEGIN IMMEDIATE"))
+        service.check_prompt(db, item)
         reload = request.app.state.reload_writing
 
         def run(session: Session, job_id: int) -> Outcome:

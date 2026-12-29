@@ -48,6 +48,10 @@ function DraftReader({ draft: d, open }: { draft: Draft; open: () => void }) {
     </div>
     <h2>{d.topic}</h2>
     <div className="metadata">{d.channel} · {d.kind} · 写给{d.audience}</div>
+    {d.prompt_versions && <div className="metadata">
+      写作风格 · {d.prompt_versions.writing ? 'v' + d.prompt_versions.writing : '内置'}
+      {'　'}{d.channel}偏好 · {d.prompt_versions.platform ? 'v' + d.prompt_versions.platform : '内置'}
+    </div>}
     <div className="draft-body">{d.body}</div>
     {d.model !== 'mock' && <p className="muted">{d.input_tokens === null || d.output_tokens === null
       ? localModel(d.model) ? '本机推理 · 未返回用量' : '无用量回执，保留预算 ' + yuan(d.cost_micro)
