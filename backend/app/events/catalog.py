@@ -11,6 +11,7 @@ Source = Literal[
     "assets",
     "calendar",
     "prompts",
+    "projects",
     "library",
     "writing",
     "planning",
@@ -79,7 +80,7 @@ CATALOG = {
         "warning", "当前操作未获允许", "请核对当前设置、任务授权和审核状态。"
     ),
     "not_found": Description(
-        "warning", "未找到请求的记录或资源", "请核对所属产品和记录是否仍存在。"
+        "warning", "未找到请求的记录或资源", "请核对所属项目和记录是否仍存在。"
     ),
     "expired": Description("warning", "临时结果已失效", "临时预览可能已被释放，请先核对已有稿件。"),
     "request_rejected": Description("warning", "请求未被接受", RECHECK),

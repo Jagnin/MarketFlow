@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/products/{product_id}/brand")
 def get_brand(product_id: PositiveID, db: Database) -> BrandSettings:
     product = db.get(Product, product_id)
     if product is None:
-        raise HTTPException(404, "找不到这个产品。")
+        raise HTTPException(404, "找不到这个项目。")
     row = db.get(ProductBrand, product_id)
     if row:
         return BrandSettings.model_validate(row, from_attributes=True)

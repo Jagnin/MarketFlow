@@ -23,7 +23,7 @@ def now() -> str:
 def get_job(db: Session, product: int, job_id: int) -> Job:
     job = db.get(Job, job_id)
     if not job or job.product_id != product:
-        raise HTTPException(404, "找不到当前产品的任务。")
+        raise HTTPException(404, "找不到当前项目的任务。")
     return job
 
 
@@ -82,16 +82,16 @@ def dispatch(
     db.execute(text("BEGIN IMMEDIATE"))
     job = db.get(Job, job_id, populate_existing=True) if job_id else None
     changed = billing_changed(db, settings)
-    prompt_changed = item.changed(db)
-    if overrun or changed or prompt_changed or (job and job.status != "running"):
+    conflict = item.conflict(db)
+    if overrun or changed or conflict or (job and job.status != "running"):
         for remaining in runs[index:]:
             remaining.state = "skipped"
             remaining.cost_micro = 0
         db.commit()
         if overrun:
             return "用量回执超过本次预留，已停止后续写稿。请先核对费率和服务商账单。"
-        if prompt_changed:
-            return "提示词已变化，请重新预览并确认。"
+        if conflict:
+            return conflict
         return "模型或预算已调整，请重新预览并确认。" if changed else "已停止后续写稿。"
     if job:
         job.sent = index + 1

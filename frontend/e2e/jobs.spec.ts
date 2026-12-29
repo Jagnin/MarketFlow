@@ -5,7 +5,7 @@ function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
-test('批量模板写稿后离开写稿页，任务、日志和稿件按产品保留', async ({ page }) => {
+test('批量模板写稿后离开写稿页，任务、日志和稿件按项目保留', async ({ page }) => {
   const topic = '断网时如何记录两门课的笔记？'
   await page.goto('/#write')
   await page.getByLabel('写作主题').fill(topic)

@@ -103,7 +103,7 @@ function Metrics({ data }: { data: Board }) {
   const pending = data.cards.filter(c => c.status === 'pending').length
   const approved = data.cards.filter(c => c.status === 'approved').length
   const returned = data.cards.filter(c => c.reason).length
-  return <section className="metrics" aria-label="当前产品概览">
+  return <section className="metrics" aria-label="当前项目概览">
     <div className="panel stat">
       <div><span className="stat-symbol"><Files /></span>近 7 天生成</div>
       <strong>{days.reduce((n, d) => n + d.n, 0)}</strong>

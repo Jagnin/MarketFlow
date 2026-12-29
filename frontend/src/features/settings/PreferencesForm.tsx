@@ -38,7 +38,7 @@ export function PreferencesForm(props: Props) {
       <div className="settings-row">
         <h2><Wallet />费用与预算</h2><small>北京时间 · 人民币</small>
       </div>
-      <p className="muted">所有产品和供应商的付费写稿与策划共用预算。</p>
+      <p className="muted">所有项目和供应商的付费写稿与策划共用预算。</p>
       <Usage label="今日估算" used={budget.today} limit={budget.daily_limit} />
       <Usage label="本月估算" used={budget.month} limit={budget.monthly_limit} />
       {budget.held > 0 && <small className="settings-warn">本月含待核对预留 {yuan(budget.held)}，实际费用以官方账单为准。</small>}

@@ -51,6 +51,7 @@ function DraftReader({ draft: d, open }: { draft: Draft; open: () => void }) {
     {d.prompt_versions && <div className="metadata">
       写作风格 · {d.prompt_versions.writing ? 'v' + d.prompt_versions.writing : '内置'}
       {'　'}{d.channel}偏好 · {d.prompt_versions.platform ? 'v' + d.prompt_versions.platform : '内置'}
+      {d.prompt_versions.project && '　项目偏好 · v' + d.prompt_versions.project}
     </div>}
     <div className="draft-body">{d.body}</div>
     {d.model !== 'mock' && <p className="muted">{d.input_tokens === null || d.output_tokens === null

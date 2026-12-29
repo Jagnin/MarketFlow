@@ -105,7 +105,7 @@ export function Backups() {
     </section>
     {confirm && <Dialog title="创建本机备份" close={() => ask(false)} busy={busy}>
       <div className="settings-confirm">
-        <p>确认将当前工作区的全部产品资料、稿件、配图、任务、账号记录和设置保存到新的数据库快照？</p>
+        <p>确认将当前工作区的全部项目资料、稿件、配图、任务、账号记录和设置保存到新的数据库快照？</p>
         <p className="muted">备份不含 .env、模型文件和未保存的预览。文件仅保存在本机，请勿上传至公开仓库。</p>
         <div className="form-actions">
           <button className="button" data-focus disabled={busy} onClick={() => ask(false)}>取消</button>

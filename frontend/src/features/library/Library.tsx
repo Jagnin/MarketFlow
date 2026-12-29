@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowUpRight, CheckCircle2, FileText, FolderOpen, Search, Upload, X } from 'lucide-react'
 import { api, dateText, type DocumentInfo, type Imported, type Product } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
+import { ProjectSummary } from '../projects/ProjectSummary'
 import { ImportForm } from './Forms'
 import { Reader } from './Reader'
 
@@ -9,11 +10,12 @@ export type View = 'library' | 'history'
 type Props = {
   product: Product
   view: View
+  configure: () => void
   navigate: (view: View) => void
   writeFrom: (source: Imported) => void
 }
 
-export function Library({ product, view, navigate, writeFrom }: Props) {
+export function Library({ product, view, navigate, writeFrom, configure }: Props) {
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState<Imported>()
   const [dialog, setDialog] = useState<DocumentInfo | 'new'>()
@@ -56,13 +58,14 @@ export function Library({ product, view, navigate, writeFrom }: Props) {
       return <>
         <div className="page-heading">
           <div>
-            <h1>{view === 'history' ? '版本记录' : '产品资料'}</h1>
+            <h1>{view === 'history' ? '版本记录' : '项目资料'}</h1>
             <p>{docs.length} 份资料<span className="separator">·</span>{versions.length} 个版本</p>
           </div>
           <button className="button primary" onClick={() => setDialog('new')}><Upload />导入资料</button>
         </div>
+        {view === 'library' && <ProjectSummary product={product} configure={configure} />}
         {!docs.length ? <section className="empty panel">
-          <FolderOpen /><h2>还没有资料</h2><p>导入第一份 Markdown 文件，开始为这个产品积累资料。</p>
+          <FolderOpen /><h2>还没有资料</h2><p>导入第一份 Markdown 文件，开始为这个项目积累资料。</p>
         </section> : view === 'history' ?
           <section className="panel timeline">
             {versions.map(({doc, version: v}) => <button className="history-row" key={doc.id + '-' + v.number}

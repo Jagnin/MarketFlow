@@ -30,7 +30,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   })
 })
 
-test('全局预算遵守配置上限，保存会更新两个产品，恢复默认需再次确认', async ({ page }, info) => {
+test('全局预算遵守配置上限，保存会更新两个项目，恢复默认需再次确认', async ({ page }, info) => {
   const initial = await overview(page)
   expect(initial.customized).toBe(false)
   await page.goto('/')
@@ -135,7 +135,7 @@ test('手动创建并校验本机备份，系统诊断只在用户请求时运�
   expect(requests.at(-1)).toBe(settings + '/diagnostics')
 })
 
-test('空产品工作区也能打开系统设置，深色窄屏各面板无横向溢出', async ({ page }) => {
+test('没有项目时也能打开系统设置，深色窄屏各面板无横向溢出', async ({ page }) => {
   await page.route('**/api/products', route => route.fulfill({ json: [] }))
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.setViewportSize({ width: 320, height: 840 })

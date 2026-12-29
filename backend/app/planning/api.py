@@ -70,7 +70,7 @@ def confirm(
             raise HTTPException(403, "请先确认本次外发内容和费用。")
         item = request.app.state.plan_confirmations.consume(body.ticket, settings)
         if item.product_id != product_id or item.run_id != run_id:
-            raise HTTPException(409, "确认与当前产品或稿件不符，请重新预览。")
+            raise HTTPException(409, "确认与当前项目或稿件不符，请重新预览。")
         return item, settings
 
     def prepare() -> Work:

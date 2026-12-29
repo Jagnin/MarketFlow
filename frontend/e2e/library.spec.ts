@@ -11,7 +11,7 @@ async function selectFile(page: Page, name: string, data: string | Buffer) {
   })
 }
 
-test('同名文件按产品隔离，历史版本和搜索可用', async ({ page }) => {
+test('同名文件按项目隔离，历史版本和搜索可用', async ({ page }) => {
   await page.goto('/#library')
   const article = page.getByRole('article')
   await expect(article).toContainText('Markdown 或纯文本')
@@ -48,9 +48,9 @@ test('创建、上传、重复阻止、添加版本和回读，不触发远程�
     return route.abort()
   })
   await page.goto('/#library')
-  await button(page, '新建产品').click()
-  await page.getByLabel('产品名称').fill('白鹭手册')
-  await button(page, '创建产品').click()
+  await button(page, '新建项目').click()
+  await page.getByLabel('项目名称').fill('白鹭手册')
+  await button(page, '创建项目').click()
   await expect(page.getByText('还没有资料')).toBeVisible()
   const content = '# 白鹭\n\n![图](https://example.invalid/image.png)\n<img src="https://example.invalid/test"><script>throw Error()</script>'
   await button(page, '导入资料').click()

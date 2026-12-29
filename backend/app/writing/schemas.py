@@ -34,7 +34,12 @@ class SourceChoice(BaseModel):
         return sorted(blocks)
 
 
-class Selection(SourceChoice, Instructions):
+class WritingSource(SourceChoice):
+    # An explicit opt-in. Preferences themselves must come from the selected project.
+    project_revision: PositiveID | None = Field(None, exclude_if=lambda x: x is None)
+
+
+class Selection(WritingSource, Instructions):
     pass
 
 
@@ -44,7 +49,7 @@ class Target(BaseModel):
     kind: Format
 
 
-class Batch(SourceChoice, Topic):
+class Batch(WritingSource, Topic):
     targets: list[Target] = Field(min_length=2, max_length=6)
 
     @field_validator("targets")
@@ -74,6 +79,7 @@ class Confirmation(BaseModel):
 class PromptVersions(BaseModel):
     writing: int
     platform: int
+    project: PositiveID | None = Field(None, exclude_if=lambda x: x is None)
 
 
 class DraftInfo(BaseModel):

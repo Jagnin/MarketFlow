@@ -48,11 +48,6 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
 
 export const api = {
   products: (signal: AbortSignal) => request<Product[]>('', { signal }),
-  create: (name: string) => request<Product>('', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name }),
-  }),
   documents: (id: number, signal: AbortSignal) =>
     request<DocumentInfo[]>('/' + id + '/documents', { signal }),
   snapshot: (product: number, doc: number, version: number, signal: AbortSignal) =>

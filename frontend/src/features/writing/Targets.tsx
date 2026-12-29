@@ -2,12 +2,17 @@ import { Plus, X } from 'lucide-react'
 import { channels } from '../review/api'
 import type { Target } from './api'
 
-type Props = { list: Target[]; update: (list: Target[]) => void }
+type Props = { list: Target[]; preferred?: string[]; update: (list: Target[]) => void }
 
-export function Targets({ list, update }: Props) {
+export function targetFor(channel: string): Target {
+  return { channel, kind: channel === '微信公众号' ? '短文' : '短帖' }
+}
+
+export function Targets({ list, preferred = [], update }: Props) {
+  const missing = preferred.filter(c => !list.some(t => t.channel === c))
   function add() {
     const name = channels.find(channel => !list.some(t => t.channel === channel))!
-    update([...list, { channel: name, kind: name === '微信公众号' ? '短文' : '短帖' }])
+    update([...list, targetFor(name)])
   }
 
   function replace(index: number, change: Partial<Target>) {
@@ -32,7 +37,10 @@ export function Targets({ list, update }: Props) {
     </div>)}
     <div className="writing-row">
       {list.length < 6 && <button type="button" className="button small" onClick={add}><Plus />添加平台</button>}
-      {list.length === 1 ? <button type="button" className="setup-link" onClick={() => update([
+      {missing.length > 0 && missing.length + list.length <= 6
+        ? <button type="button" className="setup-link" title={missing.join('、')}
+          onClick={() => update([...list, ...missing.map(targetFor)])}>补齐项目平台（+{missing.length}）</button>
+        : list.length === 1 && !preferred.length ? <button type="button" className="setup-link" onClick={() => update([
         { channel: '小红书', kind: '短帖' }, { channel: '微信公众号', kind: '短文' },
       ])}>小红书短帖 + 公众号短文</button> : <small>同题 {list.length} 份 · 分别审核</small>}
     </div>

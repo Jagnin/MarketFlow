@@ -56,7 +56,7 @@ def preview(
         .where(AssetItem.id == item_id, AssetItem.product_id == product_id)
     ).one_or_none()
     if not row:
-        raise HTTPException(404, "当前产品中找不到这张素材。")
+        raise HTTPException(404, "当前项目中找不到这张素材。")
     db.rollback()
     if not thumbnail:
         return picture(row.data, row.mime)

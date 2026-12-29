@@ -14,7 +14,7 @@ async function observe(page: Page, baseURL?: string) {
   return failures
 }
 
-test('运营概览按产品和周期分别汇总每日记录、单篇回填与稿件状态', async ({ page, baseURL }) => {
+test('运营概览按项目和周期分别汇总每日记录、单篇回填与稿件状态', async ({ page, baseURL }) => {
   const product = '仪表盘统计演练'
   const { root, draft } = await setup(page, product)
   const { root: other } = await setup(page, '空白仪表盘演练')

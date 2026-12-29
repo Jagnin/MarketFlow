@@ -23,7 +23,7 @@ export function Assets({ product, open }: { product: number; open: (id: number) 
 
   return <div className="content asset-center">
     <div className="page-heading">
-      <div><h1>素材中心</h1><p>按产品管理图片和品牌模板，查看稿件引用。</p></div>
+      <div><h1>素材中心</h1><p>按项目管理图片和品牌模板，查看稿件引用。</p></div>
       {!brands && <button className="button primary" onClick={() => show('import')}><ImagePlus />导入图片</button>}
     </div>
     <div className="asset-tabs" role="group" aria-label="素材分区">

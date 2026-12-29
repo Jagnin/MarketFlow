@@ -66,6 +66,7 @@ def paid_problem(detail: str) -> str:
         "本月可用预算不足",
         "模型或预算已调整",
         "提示词已变化，请重新预览并确认",
+        "项目设置已变化，请重新预览并确认",
         "用量回执超过本次预留，已停止后续写稿",
     ):
         if reason in detail:
@@ -216,6 +217,7 @@ class Workers:
                     exc.status_code == 502
                     or "可用预算不足" in str(exc.detail)
                     or "提示词已变化" in str(exc.detail)
+                    or "项目设置已变化" in str(exc.detail)
                 ):
                     message = paid_problem(str(exc.detail))
                 result = Outcome(

@@ -27,6 +27,7 @@ from .library.markdown import MAX_BYTES
 from .planning.api import router as planning_router
 from .planning.brand import router as brand_router
 from .planning.service import Prepared as PreparedPlan
+from .projects.api import router as projects_router
 from .prompts.api import router as prompts_router
 from .prompts.example import router as example_router
 from .publishing.api import router as publishing_router
@@ -83,6 +84,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path = request.url.path.rstrip("/")
             if "/calendar" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "排期请求过大，请缩短选题与备注。")
+            if (path == "/api/products" or "/profile" in path) and (
+                len(size) > 5 or int(size) > 16384
+            ):
+                return error(413, "项目设置过大，请缩短内容。")
             if "/prompts" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "提示词请求过大，请缩短内容。")
             if path.startswith("/api/settings") and (len(size) > 5 or int(size) > 4096):
@@ -130,11 +135,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith("/api/settings"):
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
-            return error(422, "请检查产品与任务编号。")
+            return error(422, "请检查项目与任务编号。")
         if "/calendar" in request.url.path:
             return error(
                 422,
-                "请核对产品、稿件版本、时间和确认信息。计划日期限 2000 至 2099 年，选题限 1 至 120 字，备注最多 300 字。",
+                "请核对项目、稿件版本、时间和确认信息。计划日期限 2000 至 2099 年，选题限 1 至 120 字，备注最多 300 字。",
             )
         if "/prompts" in request.url.path:
             return error(
@@ -155,7 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return error(422, "请核对记录版本，单篇数据需至少填写一项非负整数。")
             return error(422, "请核对稿件、批准版本和账号信息。")
         if "/dashboard" in request.url.path:
-            return error(422, "请检查产品编号和统计时间范围，可选近 7 天或近 30 天。")
+            return error(422, "请检查项目编号和统计时间范围，可选近 7 天或近 30 天。")
         if "/accounts" in request.url.path:
             return error(422, "请检查平台、账号名称、日期和各项非负整数。")
         if request.url.path.rstrip("/").endswith("/brand"):
@@ -184,12 +189,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请检查正文、稿件信息、资料选段与审核版本。")
         if "/drafts" in request.url.path:
             return error(422, "请检查写稿参数、资料选段或付费确认信息。")
-        if request.url.path == "/api/products":
-            return error(422, "产品名称请填写 1 至 60 个有效字符。")
+        if request.url.path == "/api/products" or "/profile" in request.url.path:
+            return error(422, "请检查项目名称（1 至 60 字）、场景、平台和偏好，勿填写密钥或凭据。")
         return error(422, "请检查文件、版本号及来源说明，来源说明至多 300 字。")
 
     @app.exception_handler(IntegrityError)
     async def conflict(_request: Request, _exc: IntegrityError):
+        if _request.url.path == "/api/products" or "/profile" in _request.url.path:
+            return error(409, "项目设置已变化或名称已占用，请重新核对。")
         if "/calendar" in _request.url.path:
             return error(409, "排期已变化，请刷新日历并核对。")
         if "/prompts" in _request.url.path:
@@ -236,6 +243,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calendar_router)
     app.include_router(templates_router)
     app.include_router(images_router)
+    app.include_router(projects_router)
     app.include_router(prompts_router)
     app.include_router(example_router)
     app.include_router(accounts_router)

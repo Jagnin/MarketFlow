@@ -86,7 +86,7 @@ def locked(db: Session, product_id: int, template_id: int) -> BrandTemplate:
     db.execute(text("BEGIN IMMEDIATE"))
     row = db.get(BrandTemplate, template_id)
     if not row or row.product_id != product_id:
-        raise HTTPException(404, "当前产品中找不到这套品牌模板，请刷新后重试。")
+        raise HTTPException(404, "当前项目中找不到这套品牌模板，请刷新后重试。")
     return row
 
 
@@ -105,7 +105,7 @@ def create(product_id: PositiveID, body: NewTemplate, db: Database) -> Library:
         BrandTemplate.product_id == product_id, BrandTemplate.title_key == key
     )
     if db.scalar(exists) is not None:
-        raise HTTPException(409, "当前产品已有同名模板，请换一个名称。")
+        raise HTTPException(409, "当前项目已有同名模板，请换一个名称。")
     db.add(
         BrandTemplate(
             product_id=product_id, title=body.title, title_key=key, brand=body.brand.model_dump()
@@ -119,7 +119,7 @@ def apply(product_id: PositiveID, template_id: PositiveID, body: Apply, db: Data
     row = locked(db, product_id, template_id)
     # Validate the template and the defaults together under the same writer lock.
     if get_brand(product_id, db).version != body.version:
-        raise HTTPException(409, "产品默认样式已变化，请刷新模板并重新确认。")
+        raise HTTPException(409, "项目默认样式已变化，请刷新模板并重新确认。")
     brand = Brand.model_validate(row.brand)
     db.merge(ProductBrand(product_id=product_id, version=body.version + 1, **brand.model_dump()))
     return saved(db, product_id)

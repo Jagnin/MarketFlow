@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 import { approveWithCover, headers, button, title, body, setup } from './publishingFixture'
 
-test('发布队列、配图、确认模拟、回填与撤销按产品和版本隔离', async ({ page, baseURL }, info) => {
+test('发布队列、配图、确认模拟、回填与撤销按项目和版本隔离', async ({ page, baseURL }, info) => {
   await startWithLightTheme(page)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))

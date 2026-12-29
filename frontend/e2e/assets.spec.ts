@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { button, headers, setup } from './publishingFixture'
 
-test('图片导入、精确查找、改名分类和删除只影响当前产品，预览与取消不写入', async ({ page, baseURL }) => {
+test('图片导入、精确查找、改名分类和删除只影响当前项目，预览与取消不写入', async ({ page, baseURL }) => {
   const { root, draft } = await setup(page, '图片素材演练')
   const errors: string[] = []
   const posts: string[] = []

@@ -51,7 +51,7 @@ function Manager({ product, initial, refresh }: { product: number; initial: Over
     <div className="page-heading">
       <div>
         <h1>账号中心</h1>
-        <p>当前产品 · 本机手动记录 · 按北京时间统计</p>
+        <p>当前项目 · 本机手动记录 · 按北京时间统计</p>
       </div>
       <div className="desk-buttons">
         <button className="button" aria-label="刷新账号数据" title="刷新账号数据" onClick={refresh}><RefreshCw /></button>

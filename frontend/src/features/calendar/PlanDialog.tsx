@@ -1,6 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { CircleAlert, Clock3, FileText, Lightbulb, Trash2 } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
+import { projects } from '../projects/api'
 import { channels, statusNames } from '../review/api'
 import { calendar, type CalendarData, type Draft, type Plan, type PlanInput } from './api'
 import '../../styles/calendar-dialog.css'
@@ -53,7 +54,7 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
     note: plan?.note ?? '',
     topic: plan?.topic ?? (draft?.title || draft?.topic || ''),
     kind: plan?.kind ?? draft?.kind ?? '短帖',
-    channel: plan?.channel ?? draft?.channel ?? '小红书',
+    channel: plan?.channel ?? draft?.channel,
     linked: plan?.run_id != null || !!draft,
     choice: plan?.run_id != null ? previous : draft,
   }))
@@ -61,7 +62,24 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
   const [confirming, confirm] = useState(false)
   const [busy, saving] = useState(false)
   const [error, warn] = useState('')
-  const { day, time, topic, channel, kind, note, linked, choice } = form
+  const [preferred, setPreferred] = useState<string | null>()
+  const { day, time, topic, kind, note, linked, choice } = form
+  // A late preference may supply a default, never replace the user's choice or mark the form dirty.
+  const defaultChannel = initial.channel ?? preferred ?? '小红书'
+  const channel = form.channel ?? defaultChannel
+  const needsPreference = !plan && !draft && !linked && !busy && !form.channel && preferred === undefined
+  useEffect(() => {
+    if (!needsPreference) return
+    const controller = new AbortController()
+    projects.get(product, controller.signal).then(profile => {
+      const first = profile.channels[0]
+      if (!controller.signal.aborted) setPreferred(channels.includes(first) ? first : '小红书')
+    }).catch(() => {
+      if (!controller.signal.aborted) setPreferred(null)
+    })
+    return () => controller.abort()
+  }, [product, needsPreference])
+
   // Capture the version the user saw. A new revision must never silently inherit a slot.
   const selected = available.find(d => d.id === choice?.id && d.revision === choice.revision &&
     d.event_id === choice.event_id)
@@ -74,12 +92,13 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
   const sameTarget = linked ? selected?.id === plan?.run_id && selected?.revision === plan?.revision :
     plan?.run_id === null && plan.topic === topic.trim() && plan.channel === channel && plan.kind === kind
   const unchanged = sameTarget && at === plan?.planned_at && note.trim() === plan.note
-  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(k => form[k] !== initial[k])
+  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(k =>
+    k === 'channel' ? channel !== defaultChannel : form[k] !== initial[k])
   const destination = linked ? selected?.channel : channel
   const conflict = data.plans.some(p => p.id !== plan?.id && p.record_id === null &&
     p.planned_at === at && p.channel === destination)
   const past = validTime && at < data.now.slice(0, 16)
-  const disabled = completed || busy || !!invalid || !validTime || !target || unchanged
+  const disabled = needsPreference || completed || busy || !!invalid || !validTime || !target || unchanged
 
   useEffect(() => {
     if (!dirty && !busy) return
@@ -165,7 +184,7 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
         </p>}
         {!selected && (stale || choice) && <p role="status" className="calendar-warning">
           原稿件版本已变化或不可用，请重新选择要关联的稿件。</p>}
-        {!available.length && <p className="form-hint">只显示当前产品中尚无发布记录、未安排计划的稿件版本。</p>}
+        {!available.length && <p className="form-hint">只显示当前项目中尚无发布记录、未安排计划的稿件版本。</p>}
       </> : <>
         <label>写作主题
           <input data-focus required placeholder="用一句话概括要写的内容" value={topic} disabled={busy}
@@ -173,7 +192,8 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
         </label>
         <div className="calendar-fields">
           <label>目标平台
-            <select value={channel} disabled={busy} onChange={e => change({ channel: e.target.value })}>
+            <select value={needsPreference ? '' : channel} disabled={busy} onChange={e => change({ channel: e.target.value })}>
+              {needsPreference && <option value="" disabled>读取首选平台…</option>}
               {channels.map(name => <option key={name}>{name}</option>)}
             </select>
           </label>
@@ -183,6 +203,8 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
             </select>
           </label>
         </div>
+        {preferred === null && !form.channel &&
+          <p className="form-hint" role="status">未能读取项目偏好，已默认选择小红书。可手动切换平台。</p>}
       </>}
       <div className="calendar-fields">
         <label>计划日期

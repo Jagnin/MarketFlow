@@ -18,7 +18,7 @@ export function Dashboard({ product, navigate }: { product: number; navigate: Na
   const load = useCallback((signal: AbortSignal) => loadDashboard(product, days, signal), [product, days])
   return <div className="content dashboard">
     <div className="page-heading">
-      <div><h1>运营概览</h1><p>当前产品 · 本机记录 · 按北京时间统计</p></div>
+      <div><h1>运营概览</h1><p>当前项目 · 本机记录 · 按北京时间统计</p></div>
       <div className="desk-buttons">
         <div className="segmented" role="group" aria-label="统计周期">
           {([7, 30] as const).map(n =>

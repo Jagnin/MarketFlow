@@ -58,7 +58,7 @@ export function ImportImage({ product, categories, close, saved }: Common) {
     wait(true)
     try {
       await assets.import(product, file, name, category)
-      saved('图片已保存到当前产品的素材库。')
+      saved('图片已保存到当前项目的素材库。')
     } catch (err) { warn((err as Error).message) }
     finally { wait(false) }
   }

@@ -47,7 +47,7 @@ def register_ids(db: Session, product_id: int, asset_ids: list[int]) -> None:
     if not set(asset_ids) <= {row.id for row in rows} or any(
         row.product_id is not None and row.product_id != product_id for row in rows
     ):
-        raise HTTPException(404, "当前产品下找不到所选素材。")
+        raise HTTPException(404, "当前项目下找不到所选素材。")
 
     now = timestamp()
     new = [

@@ -11,7 +11,8 @@ export const sources = {
   assets: '素材中心',
   calendar: '内容日历',
   prompts: '提示词管理',
-  dashboard: '运营概览', library: '产品资料', writing: 'AI 写稿', planning: '图文策划', image: '配图',
+  projects: '项目设置',
+  dashboard: '运营概览', library: '项目资料', writing: 'AI 写稿', planning: '图文策划', image: '配图',
   review: '稿件审核', publishing: '发布中心', accounts: '账号中心', jobs: '后台任务', api: '接口',
 }
 export type Level = keyof typeof levels

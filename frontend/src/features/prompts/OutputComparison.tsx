@@ -117,6 +117,7 @@ function context(a: Original, b: Original) {
   if (a.kind !== b.kind) changes.push('稿型')
   if (a.audience !== b.audience) changes.push('受众')
   if (a.model !== b.model) changes.push('模型')
+  if (a.prompt_versions.project !== b.prompt_versions.project) changes.push('项目偏好')
   if (a.filename !== b.filename || a.number !== b.number || a.source !== b.source) changes.push('资料版本或来源')
   if (a.excerpts.length !== b.excerpts.length || a.excerpts.some((part, i) =>
     part.line !== b.excerpts[i].line || part.text !== b.excerpts[i].text)) changes.push('资料选段')
@@ -136,6 +137,7 @@ function Output({ draft, slots, label, showText, showSource }: {
       <h3>{draft.topic}</h3>
       <p>{draft.channel} · {draft.kind} · 写给{draft.audience}</p>
       <p>{modelLabel(draft.model)}</p>
+      {draft.prompt_versions.project && <p>项目偏好 · v{draft.prompt_versions.project}</p>}
     </div>
     <div className="comparison-prompts">
       {(['writing', 'platform'] as const).map(scope => {

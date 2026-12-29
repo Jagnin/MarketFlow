@@ -22,6 +22,9 @@
 .composer textarea:focus {outline:2px solid var(--focus);outline-offset:2px}
 .engine {margin-top:auto;border-top:1px solid var(--rule);padding-top:18px;gap:10px}
 .engine .segmented button {padding:6px 10px}
+.writing-preferences {display:grid;gap:6px;padding:12px;background:var(--tint);border-radius:var(--control-radius)}
+.writing-preferences label.consent {display:flex;font-size:14px;cursor:pointer}
+.writing-preferences p {font-size:13px;white-space:pre-wrap;line-height:1.6}
 .setup-link {font-weight:550;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .setup-link:hover {text-decoration-thickness:2px}
 .source-picker .limit {margin-top:2px;padding-top:14px;border-top:1px solid var(--rule)}

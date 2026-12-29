@@ -39,7 +39,7 @@ function Collection({ initial, path, refresh }: { initial: Library; path: string
   return <section className="template-library" aria-label="品牌模板库">
     <div className="panel template-toolbar">
       <div className="template-default">
-        <strong><Palette />产品默认样式</strong>
+        <strong><Palette />项目默认样式</strong>
         <p>{summary(defaults)}</p>
       </div>
       <div className="search"><Search />
@@ -53,7 +53,7 @@ function Collection({ initial, path, refresh }: { initial: Library; path: string
     {!rows.length ? <div className="panel empty">
       <Palette /><h2>{templates.length ? '没有匹配的模板' : '还没有品牌模板'}</h2>
       {templates.length ? <button className="button small" onClick={() => search('')}>清空搜索</button> :
-        <p>将品牌名、字体和配色存成一套模板，创建图文方案时可沿用产品默认样式。</p>}
+        <p>将品牌名、字体和配色存成一套模板，创建图文方案时可沿用项目默认样式。</p>}
     </div> : <div className="template-grid">
       {rows.map(item => {
         const { brand, title } = item
@@ -72,7 +72,7 @@ function Collection({ initial, path, refresh }: { initial: Library; path: string
             <small>{summary(brand)}</small>
             <div className="template-actions">
               <button className="button small" onClick={() => open({ kind: 'apply', item })}>
-                {matches ? '预览' : '设为产品默认'}
+                {matches ? '预览' : '设为项目默认'}
               </button>
               {matches && <span className="pill">与默认一致</span>}
               <button className="icon" title="删除模板" aria-label="删除模板" onClick={() => open({ kind: 'delete', item })}>
@@ -113,8 +113,8 @@ function TemplateDialog({ action, defaults, path, done, close }: ModalProps) {
       const data = await request<Library>(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       })
-      done(data, create ? '模板已保存，产品默认样式未变。' :
-        remove ? '模板已删除，默认样式和已有作品保持不变。' : '已更新产品默认样式，新建图文方案时生效。')
+      done(data, create ? '模板已保存，项目默认样式未变。' :
+        remove ? '模板已删除，默认样式和已有作品保持不变。' : '已更新项目默认样式，新建图文方案时生效。')
     } catch (err) {
       warn((err as Error).message)
     } finally {
@@ -150,9 +150,9 @@ function TemplateDialog({ action, defaults, path, done, close }: ModalProps) {
       {!remove && !invalid && <div className="template-preview">
         <PlanPreview shape="wide" page={sample} design={{ brand, variant: 'cover', index: 0, total: 1, points: [] }} />
       </div>}
-      <p className="form-hint">{remove ? '确认删除这套模板？删除后无法恢复。产品默认样式和已有作品不会改变。' :
-        create ? '预览仅用于检查样式。保存模板后，可另行设为产品默认。' :
-        matches ? '这套模板与产品默认样式一致。' : '将此样式设为产品默认？仅用于新建图文方案，已有作品保持原样。'}</p>
+      <p className="form-hint">{remove ? '确认删除这套模板？删除后无法恢复。项目默认样式和已有作品不会改变。' :
+        create ? '预览仅用于检查样式。保存模板后，可另行设为项目默认。' :
+        matches ? '这套模板与项目默认样式一致。' : '将此样式设为项目默认？仅用于新建图文方案，已有作品保持原样。'}</p>
       {(invalid || error) && <p className="error" role="alert">{invalid || error}</p>}
       <div className="form-actions">
         <button className="button" disabled={busy} onClick={close}>{matches ? '返回' : '取消'}</button>

@@ -47,7 +47,7 @@ function Center({ product, guard, write, initial }: Props & { initial: Slot[] })
   return <>
     <div className="page-heading">
       <div><h1>提示词管理</h1>
-        <p>{outputs ? '并排查看这个产品的两份 AI 原稿与生成条件。' : '为当前产品设置表达偏好。保存后从下一次 AI 生成开始生效。'}</p>
+        <p>{outputs ? '并排查看这个项目的两份 AI 原稿与生成条件。' : '为当前项目设置表达偏好。保存后从下一次 AI 生成开始生效。'}</p>
       </div>
       <div className="segmented">
         <button aria-pressed={!outputs} onClick={() => setOutputs(false)}><TextQuote />编辑提示词</button>

@@ -1,40 +1,7 @@
 import { useRef, useState, type SubmitEvent } from 'react'
-import { CheckCircle2, CloudUpload, FileText, Info, Plus, Upload } from 'lucide-react'
+import { CheckCircle2, CloudUpload, FileText, Info, Upload } from 'lucide-react'
 import { api, fileSize, type DocumentInfo, type Imported, type Product } from '../../shared/api'
 import { Dialog } from '../../shared/Dialog'
-
-export function ProductForm({ close, done }: { close: () => void; done: (p: Product) => void }) {
-  const [name, setName] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  async function save(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy || !name.trim()) return
-    setBusy(true)
-    try {
-      done(await api.create(name.trim()))
-    } catch (err) {
-      setError((err as Error).message)
-      setBusy(false)
-    }
-  }
-
-  return <Dialog title="新建产品" busy={busy} close={close}>
-    <form onSubmit={save}>
-      <label>产品名称
-        <input data-focus value={name} placeholder="例如，山雀日历" maxLength={60}
-          onChange={e => { setName(e.target.value); setError('') }} required />
-      </label>
-      <p className="muted">新产品拥有独立的资料库。演示期间请使用虚构名称和资料。</p>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="form-actions">
-        <button type="button" className="button" disabled={busy} onClick={close}>取消</button>
-        <button className="button primary" disabled={busy || !name.trim()}><Plus />创建产品</button>
-      </div>
-    </form>
-  </Dialog>
-}
 
 type ImportProps = {
   product: Product

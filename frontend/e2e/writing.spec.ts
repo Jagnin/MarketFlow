@@ -14,12 +14,12 @@ test('直达写稿页，预览创作要求与选材', async ({ page }, info) => 
   await page.locator('.excerpt').filter({ hasText: '暂不支持跨设备同步' }).click()
   await expect(button(page, '生成模板草稿')).toBeEnabled()
   await page.screenshot({ path: info.outputPath('writer.png'), fullPage: true })
-  await button(page, '产品资料').click()
+  await button(page, '项目资料').click()
   await page.reload()
   await expect(page.getByRole('article')).toContainText('松页笔记')
 })
 
-test('从历史资料写稿，换版清空选段，草稿按产品保存', async ({ page, baseURL }) => {
+test('从历史资料写稿，换版清空选段，草稿按项目保存', async ({ page, baseURL }) => {
   const external: string[] = []
   page.on('request', req => {
     if (new URL(req.url()).origin !== baseURL) external.push(req.url())

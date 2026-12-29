@@ -135,7 +135,7 @@ test('稿件升版不沿用旧排期，须手动选择重新关联且新版等�
   await expect(button(page, '批准')).toBeVisible()
 })
 
-test('跨月、逾期、筛选和冲突提示只在本产品生效，手机布局无溢出', async ({ page }) => {
+test('跨月、逾期、筛选和冲突提示只在本项目生效，手机布局无溢出', async ({ page }) => {
   await startWithLightTheme(page)
   const { root } = await enter(page, '日历边界与筛选')
   const path = root + '/calendar'

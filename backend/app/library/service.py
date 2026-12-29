@@ -16,7 +16,7 @@ def name_key(name: str) -> str:
 def create_product(db: Session, name: str, *, demo: bool = False) -> Product:
     key = name_key(name)
     if db.scalar(select(Product.id).where(Product.name_key == key)) is not None:
-        raise HTTPException(409, "已有同名产品，请换一个名称。")
+        raise HTTPException(409, "已有同名项目，请换一个名称。")
     product = Product(name=name, name_key=key, demo=demo)
     db.add(product)
     db.flush()
@@ -25,7 +25,7 @@ def create_product(db: Session, name: str, *, demo: bool = False) -> Product:
 
 def check_product(db: Session, product_id: int) -> None:
     if db.get(Product, product_id) is None:
-        raise HTTPException(404, "找不到这个产品。")
+        raise HTTPException(404, "找不到这个项目。")
 
 
 def list_documents(db: Session, product_id: int) -> list[DocumentInfo]:
@@ -55,7 +55,7 @@ def get_version(db: Session, product_id: int, document_id: int, number: int) -> 
         )
     )
     if version is None:
-        raise HTTPException(404, "在当前产品中找不到这份资料的指定版本。")
+        raise HTTPException(404, "在当前项目中找不到这份资料的指定版本。")
     return version
 
 
@@ -67,7 +67,7 @@ def import_version(
     if document_id is not None:
         document = db.scalar(select(Document).where(scope, Document.id == document_id))
         if document is None:
-            raise HTTPException(404, "在当前产品中找不到这份资料。")
+            raise HTTPException(404, "在当前项目中找不到这份资料。")
 
     duplicate = db.execute(
         select(Document.name, Version.number)
@@ -82,7 +82,7 @@ def import_version(
     if document_id is None:
         key = name_key(upload.filename)
         if db.scalar(select(Document.id).where(scope, Document.name_key == key)):
-            raise HTTPException(409, "当前产品已有同名文件。请在原资料中选择「添加版本」。")
+            raise HTTPException(409, "当前项目已有同名文件。请在原资料中选择「添加版本」。")
         document = Document(product_id=product_id, name=upload.filename, name_key=key)
         db.add(document)
         db.flush()

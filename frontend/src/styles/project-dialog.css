@@ -1,0 +1,15 @@
+dialog:has(.project-form) {width:min(720px,95vw);max-height:94dvh;overscroll-behavior:contain}
+dialog:has(.project-form) .dialog-heading {margin-bottom:12px}
+.project-form {gap:13px}
+.project-form>label {color:var(--copy);font-size:13px}
+.project-form .form-actions {
+  position:sticky;bottom:-24px;background:var(--paper);z-index:1;
+  margin:0 -2px -24px;padding:13px 2px 18px;border-top:1px solid var(--rule);flex-wrap:wrap
+}
+.project-form .form-actions>:first-child {margin-right:auto}
+.project-form .form-actions small {font-size:12px}
+@media(max-width:540px) {
+  dialog:has(.project-form) {padding:16px}
+  .project-form .form-actions {bottom:-16px;margin-bottom:-16px;gap:6px;padding:10px 1px}
+  .project-form .form-actions>:first-child {width:100%}
+}

@@ -9,9 +9,12 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.projects.service import current as current_profile
 from app.prompts.service import Active, current
 
 from .schemas import Brief
+
+PROJECT_CHANGED = "项目设置已变化，请重新预览并确认。"
 
 
 @dataclass(frozen=True)
@@ -23,22 +26,32 @@ class Prepared:
     estimate: int
     style: Active
     platform: Active
+    profile_revision: int
+    use_preferences: bool
 
-    def changed(self, db: Session) -> bool:
-        return self.style != current(db, self.product_id, "writing") or self.platform != current(
+    def conflict(self, db: Session) -> str | None:
+        # The name is part of every request, even if the extra preferences are off.
+        profile = current_profile(db, self.product_id)
+        if profile.revision != self.profile_revision or profile.name != self.brief.product:
+            return PROJECT_CHANGED
+        if self.style != current(db, self.product_id, "writing") or self.platform != current(
             db, self.product_id, "platform", self.brief.channel
-        )
+        ):
+            return "提示词已变化，请重新预览并确认。"
+        return None
 
     def label(self) -> str:
         def version(active: Active) -> str:
             return f"v{active.number}" if active.number else "内置"
 
-        return f"写作风格 · {version(self.style)}　{self.brief.channel} · {version(self.platform)}"
+        label = f"写作风格 · {version(self.style)}　{self.brief.channel} · {version(self.platform)}"
+        return label + (f"　项目偏好 · v{self.profile_revision}" if self.use_preferences else "")
 
 
 def check_prompts(db: Session, items: tuple[Prepared, ...]) -> None:
-    if any(item.changed(db) for item in items):
-        raise HTTPException(409, "提示词已变化，请重新预览并确认。")
+    for item in items:
+        if reason := item.conflict(db):
+            raise HTTPException(409, reason)
 
 
 class TicketStore[T]:
@@ -74,5 +87,5 @@ class Confirmations(TicketStore[tuple[Prepared, ...]]):
     ) -> tuple[Prepared, ...]:
         items = self.consume(ticket, settings)
         if any(item.product_id != product_id for item in items) or (len(items) > 1) != batch:
-            raise HTTPException(409, "确认与当前产品或写稿模式不符，请重新预览。")
+            raise HTTPException(409, "确认与当前项目或写稿模式不符，请重新预览。")
         return items

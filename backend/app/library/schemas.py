@@ -1,9 +1,19 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from app.projects.schemas import Preferences, ProjectName
 
 
 class CreateProduct(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    name: str = Field(min_length=1, max_length=60, pattern=r"^[^\x00-\x1f\x7f]+$")
+    model_config = ConfigDict(strict=True, extra="forbid")
+    name: ProjectName
+    profile: Preferences | None = None
+
+    @field_validator("profile")
+    @classmethod
+    def complete_if_present(cls, value: Preferences | None) -> Preferences:
+        if value is None:
+            raise ValueError("请提供完整的项目配置，或省略配置。")
+        return value
 
 
 class ProductInfo(BaseModel):

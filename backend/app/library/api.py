@@ -5,6 +5,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db import Database
+from app.projects.service import initialize
 
 from . import service
 from .markdown import MAX_BYTES, parse_upload, read_blocks
@@ -26,6 +27,8 @@ def products(db: Database) -> list[ProductInfo]:
 def add_product(body: CreateProduct, db: Database) -> ProductInfo:
     db.execute(text("BEGIN IMMEDIATE"))
     product = service.create_product(db, body.name)
+    if body.profile is not None:
+        initialize(db, product.id, body.profile)
     db.commit()
     return ProductInfo.model_validate(product)
 

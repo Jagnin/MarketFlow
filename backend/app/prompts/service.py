@@ -120,7 +120,7 @@ def update(db: Session, product_id: int, body: Save | Switch) -> Slot:
     else:
         number = body.number
         if number and not any(v.number == number for v in versions):
-            raise HTTPException(404, "当前产品和用途下找不到该提示词版本。")
+            raise HTTPException(404, "当前项目和用途下找不到该提示词版本。")
 
     # Going back to an older number still invalidates confirmations made before the switch.
     if row and row.active != number:

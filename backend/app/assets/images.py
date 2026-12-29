@@ -163,7 +163,7 @@ def lookup(db: Session, product_id: int, item_id: int, version: int | None = Non
         select(AssetItem).where(AssetItem.id == item_id, AssetItem.product_id == product_id)
     )
     if not item:
-        raise HTTPException(404, "当前产品中找不到这张素材。")
+        raise HTTPException(404, "当前项目中找不到这张素材。")
     if version is not None and item.version != version:
         raise HTTPException(409, "素材信息已变化，请刷新后重新核对。")
     return item

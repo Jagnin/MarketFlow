@@ -97,7 +97,7 @@ def get_run(db: Session, product_id: int, run_id: int) -> DraftRun:
         .where(DraftRun.id == run_id, Document.product_id == product_id, DraftRun.state == "draft")
     )
     if run is None:
-        raise HTTPException(404, "当前产品下没有这份稿件。")
+        raise HTTPException(404, "当前项目下没有这份稿件。")
     return run
 
 

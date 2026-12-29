@@ -16,7 +16,7 @@ py -3.15 run.py
 - `py -3.15 run.py --setup-only` 仅准备环境，不启动服务。
 - 启动时按文件内容比对源码、配置、依赖清单和构建产物，检查页面引用的本地脚本、样式及图标是否存在。第一次使用新版会重建一次。只有前端源码变化时，优先使用已安装的依赖。缺少依赖时可能需要联网。构建失败不会把新页面标记为可复用。
 - `py -3.15 run.py --build --setup-only` 强制重新准备依赖并构建前端。可用于修复损坏的本机依赖。
-- 首次启动默认导入虚构资料。复制 `.env.example` 为 `.env` 可修改配置。进程环境变量优先，其次是 `.env`，最后使用代码默认值。已有产品时不会再次填充演示资料。
+- 首次启动默认导入虚构资料。复制 `.env.example` 为 `.env` 可修改配置。进程环境变量优先，其次是 `.env`，最后使用代码默认值。已有项目时不会再次填充演示资料。
 - 想试空白资料库时，在独立的 PowerShell 窗口设置 `$env:MARKETFLOW_DATA_DIR = 'var/blank'` 和 `$env:MARKETFLOW_DEMO = 'false'`，然后启动。原数据库会保留。关闭该窗口后，其他会话不受影响。
 - 数据库默认保存在 `var/marketflow.sqlite3`。运行 `.\.venv\Scripts\python.exe backend/maintenance.py backup` 创建包含已提交数据的单文件快照。详见[备份、验证与恢复](reliability.md)。数据库和备份均未加密，不要提交到 Git。
 
@@ -26,18 +26,18 @@ py -3.15 run.py
 
 1. [Forms.tsx](../frontend/src/features/library/Forms.tsx) 处理选文件、拖放和输入提示。[api.ts](../frontend/src/shared/api.ts) 把文件与来源说明放在同一个请求中。
 2. [main.py](../backend/app/main.py) 限制本机来源和请求大小。[api.py](../backend/app/library/api.py) 接收文件，把工作交给 [markdown.py](../backend/app/library/markdown.py) 校验编码、字节数和内容。导入后按标题与段落读取，并记录起始行。
-3. [service.py](../backend/app/library/service.py) 先验证产品归属，再比较内容摘要。摘要用于判断重复，Windows 与 Unix 的不同换行方式不会产生两个版本。UTF-8 BOM 会在读取时去除。原文保留原来的换行。
-4. [models.py](../backend/app/library/models.py) 定义产品、资料、资料版本三张表。一次写入使用一个事务。即使中途失败，也不会留下只创建了资料名称、却没有正文的记录。
-5. [Reader.tsx](../frontend/src/features/library/Reader.tsx) 用产品 ID、资料 ID 和版本号重新取回快照。阅读模式展示标题、段落和代码块，不会解析远程图片和内嵌 HTML。列表标记等排版以「原文」视图为准。
+3. [service.py](../backend/app/library/service.py) 先验证项目归属，再比较内容摘要。摘要用于判断重复，Windows 与 Unix 的不同换行方式不会产生两个版本。UTF-8 BOM 会在读取时去除。原文保留原来的换行。
+4. [models.py](../backend/app/library/models.py) 定义项目、资料、资料版本三张表。一次写入使用一个事务。即使中途失败，也不会留下只创建了资料名称、却没有正文的记录。
+5. [Reader.tsx](../frontend/src/features/library/Reader.tsx) 用项目 ID、资料 ID 和版本号重新取回快照。阅读模式展示标题、段落和代码块，不会解析远程图片和内嵌 HTML。列表标记等排版以「原文」视图为准。
 
-可以尝试改动入门教程的一个句子，用「添加版本」导入副本，然后再切回原版。观察为什么版本号会变、产品与资料的 ID 保持不变。
+可以尝试改动入门教程的一个句子，用「添加版本」导入副本，然后再切回原版。观察为什么版本号会变、项目与资料的 ID 保持不变。
 
 ## 从一份稿件读懂审核
 
-1. [工作台](../frontend/src/features/review/Workbench.tsx) 根据当前产品查询看板。点击卡片打开 [审核页](../frontend/src/features/review/ReviewPage.tsx)。直达链接形如 `#review/1/3`，代表产品 1 下的稿件 3。
+1. [工作台](../frontend/src/features/review/Workbench.tsx) 根据当前项目查询看板。点击卡片打开 [审核页](../frontend/src/features/review/ReviewPage.tsx)。直达链接形如 `#review/1/3`，代表项目 1 下的稿件 3。
 2. [读取逻辑](../backend/app/review/read.py) 用最新稿件版本及其最后一条审核记录计算状态。版本没有决定时处于草稿状态，退回后同样回到草稿。
 3. [操作规则](../backend/app/review/service.py) 同时核对稿件版本号和最后一条审核记录的编号。在两个窗口打开同一份待审核稿，一边退回再提审，另一边仍会被拒绝批准。虽然正文版本没有变化，审批记录已经变化。
-4. [审核测试](../backend/tests/test_review.py) 直接访问接口，检查未批准导出、跨产品修改和旧版操作都会被拒绝。[浏览器测试](../frontend/e2e/review.spec.ts) 从表单开始，检查下载文件与批准的内容一致。
+4. [审核测试](../backend/tests/test_review.py) 直接访问接口，检查未批准导出、跨项目修改和旧版操作都会被拒绝。[浏览器测试](../frontend/e2e/review.spec.ts) 从表单开始，检查下载文件与批准的内容一致。
 
 ## 从三张配图读懂版本与顺序
 
@@ -71,7 +71,7 @@ npm.cmd --prefix frontend test -- planning.spec.ts
 
 ## 从一次模拟发布读懂版本检查
 
-1. [前端接口](../frontend/src/features/publishing/api.ts) 读取当前产品的队列、记录和可选账号。[发布预览](../frontend/src/features/publishing/Preview.tsx) 按稿件编号和版本号读取原文及配图，沿用审核模块的导出检查。
+1. [前端接口](../frontend/src/features/publishing/api.ts) 读取当前项目的队列、记录和可选账号。[发布预览](../frontend/src/features/publishing/Preview.tsx) 按稿件编号和版本号读取原文及配图，沿用审核模块的导出检查。
 2. [后端接口](../backend/app/publishing/api.py) 的前缀是 `/api/products/{product_id}/publishing`。确认模拟时，浏览器将稿件版本、审核记录编号、账号编号和名称、上次已撤销记录的编号传给 `/{run_id}/simulate`。首次模拟的 `previous_id` 为 `null`。
 3. [业务规则](../backend/app/publishing/service.py) 复用审核模块的 `lock_current`，在写锁内检查批准状态及账号。假设两个窗口同时打开队列，窗口甲模拟发布后又撤销，窗口乙仍持有旧的 `previous_id`。即使稿件版本和审核决定都没变，窗口乙也须刷新后重新确认。
 4. [单篇数据](../frontend/src/features/publishing/PostMetrics.tsx) 用 `null` 表示未知，允许 0。回填和撤销都带上模拟记录的 `version`，它与稿件的 `revision` 独立。可以运行 `.\.venv\Scripts\python.exe -m pytest backend/tests/test_publishing.py -q` 查看[接口测试](../backend/tests/test_publishing.py)。
@@ -127,11 +127,11 @@ npm.cmd --prefix frontend test
 
 Phase 1 已完成本地资料库、首次迁移和 Windows 启动入口。已验证同名资料隔离、无效文件处理、内容去重、并发顺序编号、重启后读取旧版本、明暗主题、窄屏导航和预览不发外部请求。
 
-Phase 2 实现单份和多平台起草，见 [写稿、预算与排错](writing.md)。测试覆盖选段、旧版引用、跨产品隔离、刷新恢复、整组预算预留、单次确认、无回执与中途失败。真实模型的质量和账单需在授权后另行评估。
+Phase 2 实现单份和多平台起草，见 [写稿、预算与排错](writing.md)。测试覆盖选段、旧版引用、跨项目隔离、刷新恢复、整组预算预留、单次确认、无回执与中途失败。真实模型的质量和账单需在授权后另行评估。
 
 Phase 3 实现看板、独立改稿、退回、批准和导出。迁移 [0003_review](../backend/migrations/versions/0003_review.py) 将旧库中成功的原稿建立为第 1 版草稿，保留原文、引用与生成记录。失败或未完成的调用不会出现在看板。升级前应先备份数据库。回退迁移会删除审核和改稿历史。
 
-Phase 4 增加 [0004_accounts](../backend/migrations/versions/0004_accounts.py) 和 [0005_covers](../backend/migrations/versions/0005_covers.py)。账号中心只保存名称与手工输入的数据。测试用临时库验证归档恢复、重复录入和跨产品隔离。配图测试覆盖审批失效、图片校验、超时、历史图片和逐字节导出。浏览器测试模拟生成耗时，检查切到工作台后能返回原稿采用配图。
+Phase 4 增加 [0004_accounts](../backend/migrations/versions/0004_accounts.py) 和 [0005_covers](../backend/migrations/versions/0005_covers.py)。账号中心只保存名称与手工输入的数据。测试用临时库验证归档恢复、重复录入和跨项目隔离。配图测试覆盖审批失效、图片校验、超时、历史图片和逐字节导出。浏览器测试模拟生成耗时，检查切到工作台后能返回原稿采用配图。
 
 [0006_cover_text](../backend/migrations/versions/0006_cover_text.py) 给配图增加可空的底图引用和排版参数。旧配图可以作为底图继续排版。前端的 [lettering.ts](../frontend/src/features/review/lettering.ts) 负责排版，[CaptionEditor.tsx](../frontend/src/features/review/CaptionEditor.tsx) 负责用户操作。后端 [lettering.py](../backend/app/review/lettering.py) 处理识别、采用和恢复。Windows 识别组件不可用时仍能手动校正。
 
@@ -147,11 +147,11 @@ Phase 5.2 新增[小红书多图](local-art.md#小红书多图)。迁移 [0009_g
 
 Phase 5.3 新增 [AI 图文策划](local-art.md#ai-图文策划)。迁移 [0010_planning](../backend/migrations/versions/0010_planning.py) 按稿件版本保存 `saved_plans`，用 `plan_charges` 记录付费尝试和用量，不保存完整请求或原始回包。任一表有记录时拒绝回退迁移，避免丢失方案或费用记录。
 
-后续按 [验收清单](mvp.md) 完成整机断网演练和人工耗时记录。当前没有删除、覆盖或跨产品移动资料的入口。产品名创建后暂不能修改。多个浏览器窗口之间需要手动刷新。请继续使用虚构样例。
+后续按 [验收清单](mvp.md) 完成整机断网演练和人工耗时记录。当前没有删除、覆盖或跨项目移动资料的入口。项目名称可在「项目设置」中修改。多个浏览器窗口之间需要手动刷新。请继续使用虚构样例。
 
 ## Phase 5.4 智能排版
 
-[迁移 0011](../backend/migrations/versions/0011_brand.py) 新增 `product_brands` 和 `saved_plans.brand`。产品下的 `GET /brand` 与 `POST /brand` 读取和保存带版本号的默认值。方案另存一份样式。采用时，服务端按方案逐张核对文字、品牌、版式、要点和页码，只复用当前稿件同位置且字节一致的原件。已保存成图不依赖后续默认值。SQLite 在同一事务内执行整条迁移链，遇到会丢失数据的降级会拒绝并回滚。
+[迁移 0011](../backend/migrations/versions/0011_brand.py) 新增 `product_brands` 和 `saved_plans.brand`。项目下的 `GET /brand` 与 `POST /brand` 读取和保存带版本号的默认值。方案另存一份样式。采用时，服务端按方案逐张核对文字、品牌、版式、要点和页码，只复用当前稿件同位置且字节一致的原件。已保存成图不依赖后续默认值。SQLite 在同一事务内执行整条迁移链，遇到会丢失数据的降级会拒绝并回滚。
 
 [版式选择](../frontend/src/features/review/brand.ts)、[文字适配](../frontend/src/features/review/brandText.ts)和[画布绘制](../frontend/src/features/review/brandPaint.ts)均在浏览器运行。测试使用临时数据库。操作见[品牌设置](brand.md)。
 
@@ -173,7 +173,7 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 体验步骤见[任务与中断恢复](jobs.md)。前端在六个原有生成入口增加 `X-MarketFlow-Job` 请求头。写稿支持单份和批量本机模板、单份和批量付费确认，此外还有图文策划付费确认与单张本机绘图。旧调用方省略该请求头时仍走原有同步流程。
 
 1. [前端提交](../frontend/src/features/jobs/api.ts)为每次操作生成一个 UUID。后端接收后返回 HTTP 202 和任务编号，浏览器按编号查询状态，成功后另取原格式的 JSON 或 PNG。前端网络重试仅用于读取。请求已到达服务但响应丢失时，先在任务中心核对记录。
-2. [入队检查](../backend/app/jobs/submission.py)以产品和 UUID 去重。同编号、同路径及相同参数返回原记录，改用其他参数返回 409。相同请求换编号且前一个仍在执行时也拒绝。检查顺序保证队列满或重复请求不消耗一次性付费确认。用户分别确认两份新预览属于两次独立授权。
+2. [入队检查](../backend/app/jobs/submission.py)以项目和 UUID 去重。同编号、同路径及相同参数返回原记录，改用其他参数返回 409。相同请求换编号且前一个仍在执行时也拒绝。检查顺序保证队列满或重复请求不消耗一次性付费确认。用户分别确认两份新预览属于两次独立授权。
 3. [运行器](../backend/app/jobs/runtime.py)用两个单线程执行器分别处理文本与绘图，合计最多 32 个任务。每个后台操作使用独立的数据库会话。等待模型响应或绘图时释放 SQLite 写锁。工作区文件锁防止其他服务进程把正在执行的任务误判成中断。
 4. [状态记录](../backend/app/jobs/state.py)把每份稿件和进度写入同一个数据库事务。每次外发前在写锁内检查取消状态并标记即将发送的调用。进程可能在写入标记之后、实际发出请求之前退出，此时系统保守地保留预估费用，需核对回执。数据库繁忙时可再次尝试写入最终状态，绝不重新执行模型调用。
 5. [迁移 0012](../backend/migrations/versions/0012_jobs.py)新增 `background_jobs`，旧稿件不会补造历史任务。存在任务记录时禁止直接回退此迁移。工作区重新打开时核对未结束的任务，保留实际保存的草稿，清理确定未发送的预算。恢复过程不会启动新生成任务。
@@ -184,7 +184,7 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 
 ## Phase 6.3 统一系统设置中心
 
-操作说明见[系统设置](settings.md)。设置属于工作区，未创建产品时也能打开。可以沿着以下路径理解一次保存如何影响后台调用。
+操作说明见[系统设置](settings.md)。设置属于工作区，未创建项目时也能打开。可以沿着以下路径理解一次保存如何影响后台调用。
 
 1. [设置页](../frontend/src/features/settings/Settings.tsx)先请求 `GET /api/settings`。返回本机允许的选项、实际生效值、用量和版本。表单按十进制字符串解析人民币金额，再转换为整数微元。界面没有密钥输入框。
 2. [设置服务](../backend/app/system/preferences.py)在 SQLite 写锁内核对版本、预算与权限。两个窗口同时修改时，先保存的修改生效，后提交的旧版本返回 409。保存使用 `POST /api/settings`，请求只包含 `version` 和 `preferences`。将后者显式设为 `null` 可恢复默认。
@@ -225,36 +225,36 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 
 1. [背景选择器](../frontend/src/features/appearance/BackgroundPicker.tsx) 分开保存当前设置和预览状态。拖动浓度滑块能立即预览，设为 0% 可隐藏背景。取消、关闭和 Esc 都会放弃预览。保存失败时保留预览并提示重试。
 2. [图片处理与存储](../frontend/src/features/appearance/background.ts) 在浏览器内解码 JPG、PNG、WebP，单个文件上限 10 MiB。长边超过 2560 像素时等比例缩小，以静态 WebP 保存。只保留一张自选图片，切换预设仍可选回。移除图片或恢复默认后，需要点「保存背景」才会清除已存副本。
-3. 背景与浓度写入浏览器的 IndexedDB。同一浏览器配置、同一站点和端口下的产品共用外观。更换浏览器、端口或清除站点数据后需重新设置。图片不进入后端、SQLite 备份、模型请求或稿件导出。
+3. 背景与浓度写入浏览器的 IndexedDB。同一浏览器配置、同一站点和端口下的项目共用外观。更换浏览器、端口或清除站点数据后需重新设置。图片不进入后端、SQLite 备份、模型请求或稿件导出。
 4. [外观测试](../frontend/e2e/theme.spec.ts) 在临时工作区检验窄屏交互、背景持久化、取消回滚、无效文件、存储故障和网络请求。运行方法见上方「自动化测试」。
 
 ## Phase 6.6 运营数据仪表盘
 
 操作说明和统计口径见[运营概览](dashboard.md)。本轮复用现有表，不增加迁移、定时器或第三方分析服务。
 
-1. [仪表盘接口](../backend/app/dashboard/api.py)先开启一次 SQLite 只读查询事务，再检查产品和计算北京时间窗口。读取期间即使后台任务完成，各面板也使用同一份快照。
+1. [仪表盘接口](../backend/app/dashboard/api.py)先开启一次 SQLite 只读查询事务，再检查项目和计算北京时间窗口。读取期间即使后台任务完成，各面板也使用同一份快照。
 2. [内容与任务](../backend/app/dashboard/operations.py)通过最新稿件版本和最后审核事件汇总状态，将北京时间的日期边界换算成后台任务使用的 UTC 时间。写稿与策划按各自的用量回执和预留统计。
 3. [渠道查询](../backend/app/dashboard/channels.py)仅取有效账号和所选日期的日报，单独聚合发布登记。跨帖合计可能超出 JavaScript 安全整数范围，因此以十进制字符串传输。前端[统计函数](../frontend/src/features/dashboard/statistics.ts)用 BigInt 计算账号合计。
-4. [页面](../frontend/src/features/dashboard/Dashboard.tsx)按产品、天数和刷新次数区分请求，切换时丢弃旧结果。查看[接口测试](../backend/tests/test_dashboard.py)、[渠道测试](../backend/tests/test_dashboard_channels.py)、[任务与费用测试](../backend/tests/test_dashboard_operations.py)及[浏览器测试](../frontend/e2e/dashboard.spec.ts)了解边界条件。
+4. [页面](../frontend/src/features/dashboard/Dashboard.tsx)按项目、天数和刷新次数区分请求，切换时丢弃旧结果。查看[接口测试](../backend/tests/test_dashboard.py)、[渠道测试](../backend/tests/test_dashboard_channels.py)、[任务与费用测试](../backend/tests/test_dashboard_operations.py)及[浏览器测试](../frontend/e2e/dashboard.spec.ts)了解边界条件。
 
 ## Phase 6.7 素材资源管理
 
 用户操作见[素材中心](assets.md)。从一张图片在不同稿件间的复用，可以了解数据库里的「引用」如何节省存储并保留审核历史。
 
-1. [0014 迁移](../backend/migrations/versions/0014_assets.py)沿着版本、封面、后续图片和排版底图找到所属产品。它只新增索引记录，图片字节仍保存在原表。新作品由[登记函数](../backend/app/assets/catalog.py)在保存稿件的同一事务内处理。[0015 迁移](../backend/migrations/versions/0015_templates.py)单独存储品牌模板。
-2. [图片查询](../backend/app/assets/images.py)按产品筛选和分页，列表不加载图片二进制。浏览器只为可见图片请求缩略图，点击后再请求原图。列表与审核选择器共用 [AssetBrowser](../frontend/src/features/assets/AssetBrowser.tsx)。
-3. [复用接口](../backend/app/assets/api.py)接收素材条目编号、素材版本、目标稿件和位置。锁定稿件后校验产品归属、当前稿件版本和最新审核事件，将原有图片交给通用配图保存流程。删除时也先获取写锁，再检查全部引用。条目编号自增且不重复使用，避免旧确认误删新素材。
-4. [品牌模板](../backend/app/assets/templates.py)将选中的模板值复制为当前产品的默认设置。默认设置和已保存方案都有各自的快照，删除模板不会改变它们。
+1. [0014 迁移](../backend/migrations/versions/0014_assets.py)沿着版本、封面、后续图片和排版底图找到所属项目。它只新增索引记录，图片字节仍保存在原表。新作品由[登记函数](../backend/app/assets/catalog.py)在保存稿件的同一事务内处理。[0015 迁移](../backend/migrations/versions/0015_templates.py)单独存储品牌模板。
+2. [图片查询](../backend/app/assets/images.py)按项目筛选和分页，列表不加载图片二进制。浏览器只为可见图片请求缩略图，点击后再请求原图。列表与审核选择器共用 [AssetBrowser](../frontend/src/features/assets/AssetBrowser.tsx)。
+3. [复用接口](../backend/app/assets/api.py)接收素材条目编号、素材版本、目标稿件和位置。锁定稿件后校验项目归属、当前稿件版本和最新审核事件，将原有图片交给通用配图保存流程。删除时也先获取写锁，再检查全部引用。条目编号自增且不重复使用，避免旧确认误删新素材。
+4. [品牌模板](../backend/app/assets/templates.py)将选中的模板值复制为当前项目的默认设置。默认设置和已保存方案都有各自的快照，删除模板不会改变它们。
 5. 回归入口包括[历史迁移](../backend/tests/test_asset_catalog.py)、[图片接口与并发](../backend/tests/test_asset_images.py)、[模板接口](../backend/tests/test_asset_templates.py)、[图库操作](../frontend/e2e/assets.spec.ts)、[跨稿复用](../frontend/e2e/asset-picker.spec.ts)和[模板预览](../frontend/e2e/asset-templates.spec.ts)。
 
 ## Phase 6.8 提示词管理
 
 用户操作见[提示词与版本指南](prompts.md)。可以顺着一次「启用旧版」来理解两个编号的区别。
 
-1. [数据库迁移](../backend/migrations/versions/0016_prompts.py)为每个产品、用途和平台保留版本历史。版本号标记文字，启用序号标记选择动作。从 v1 切换到 v2 再回到 v1，文字相同，启用序号已经改变。旧确认不能继续使用。
+1. [数据库迁移](../backend/migrations/versions/0016_prompts.py)为每个项目、用途和平台保留版本历史。版本号标记文字，启用序号标记选择动作。从 v1 切换到 v2 再回到 v1，文字相同，启用序号已经改变。旧确认不能继续使用。
 2. 在 `/api/products/{product_id}/prompts` 下，GET 返回每项历史，POST 新增并启用，PUT 指向已有版本，版本号 0 恢复内置规则。[版本服务](../backend/app/prompts/service.py)在写入事务内核对启用序号。两个窗口同时修改时，后保存的窗口收到 409。POST `/example` 使用固定虚构样本和真实消息构造函数，不签发确认凭证。
 3. [写稿](../backend/app/writing/service.py)把写作和对应平台的偏好放进用户数据，[策划](../backend/app/planning/service.py)只加图文策划偏好。系统约束保持在服务端。估算和调用使用同一份消息。确认、队列执行和逐份发出前核对版本，批次中途变化时保留已完成结果并结算剩余预留。
-4. 每份 AI 写稿记录只增加两个版本号。编号 0 表示内置，空值表示旧记录或模板。初稿对比从写稿时的目标平台与产品历史找回自定义文字，不追溯旧程序的系统消息。策划建议按原有临时预览规则处理。
+4. AI 写稿记录保留写作和平台提示词版本号。编号 0 表示内置，空值表示旧记录或模板。初稿对比从写稿时的目标平台与项目历史找回自定义文字，不追溯旧程序的系统消息。策划建议按原有临时预览规则处理。
 5. 回归测试覆盖[存储与迁移](../backend/tests/test_prompt_versions.py)、[写稿与预算](../backend/tests/test_prompt_writing.py)、[策划兼容性](../backend/tests/test_prompt_planning.py)、[编辑和冲突处理](../frontend/e2e/prompts.spec.ts)与[初稿对比](../frontend/e2e/prompt-comparison.spec.ts)。
 
 ## Phase 6.9 统一内容日历与排期
@@ -262,7 +262,18 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 先按[日历指南](calendar.md)做一次模拟发布，再撤销。两次操作中，排期表里的计划时间始终未变。页面根据发布记录是否有效，选择要显示的日期。
 
 1. [0017 迁移](../backend/migrations/versions/0017_calendar.py)新增排期表。独立选题保存主题、平台与稿型，关联稿件只引用不可变版本。数据库约束保证二者互斥。取消标记解除唯一性限制，同时保留取消历史。
-2. 在 `/api/products/{product_id}/calendar` 下，GET 读取当前产品，POST 新建计划，PUT `/{plan_id}` 修改，POST `/{plan_id}/cancel` 确认取消。[写入服务](../backend/app/calendar/service.py)先取得 SQLite 写锁，再核对排期版本和目标。关联稿件还需核对稿件版号和审核事件。已经有发布记录的计划不能直接改动。
-3. [读取逻辑](../backend/app/calendar/read.py)在同一数据库快照中取独立选题、最新稿件、仍有关联的旧版和有效发布记录。只读取必要字段，排期没有单独维护一份审核状态。新增产品或新建稿件不需要提前创建日历记录。
+2. 在 `/api/products/{product_id}/calendar` 下，GET 读取当前项目，POST 新建计划，PUT `/{plan_id}` 修改，POST `/{plan_id}/cancel` 确认取消。[写入服务](../backend/app/calendar/service.py)先取得 SQLite 写锁，再核对排期版本和目标。关联稿件还需核对稿件版号和审核事件。已经有发布记录的计划不能直接改动。
+3. [读取逻辑](../backend/app/calendar/read.py)在同一数据库快照中取独立选题、最新稿件、仍有关联的旧版和有效发布记录。只读取必要字段，排期没有单独维护一份审核状态。新增项目或新建稿件不需要提前创建日历记录。
 4. [前端日期计算](../frontend/src/features/calendar/entries.ts)按北京时间归类，使用纯日期计算月份和星期。已登记的排期只计入登记日，未登记的排期仍显示在计划日。打开页面时定期更新逾期标记，无后台发布任务。
-5. 回归入口包括[接口与迁移](../backend/tests/test_calendar.py)和[日历浏览器流程](../frontend/e2e/calendar.spec.ts)。测试以临时工作区、虚构资料和模拟发布记录验证跨产品、版本变更、重复操作、闰年、时区和移动端布局。
+5. 回归入口包括[接口与迁移](../backend/tests/test_calendar.py)和[日历浏览器流程](../frontend/e2e/calendar.spec.ts)。测试以临时工作区、虚构资料和模拟发布记录验证跨项目、版本变更、重复操作、闰年、时区和移动端布局。
+
+## Phase 6.10 运营项目与场景设置
+
+操作步骤和边界见[项目指南](projects.md)。维护时可从“把校园摄影社改名”这个操作开始读代码。
+
+1. [0018 迁移](../backend/migrations/versions/0018_projects.py)创建可选的一对一表 `project_profiles`。项目编号仍用 `products.id`，旧资料和审核记录的关联不变。旧项目第一次读取设置时得到版本 0，不写入默认数据。数据库中已有项目配置时，降级会中止以免丢失设置。
+2. [创建接口](../backend/app/library/api.py)继续接受只含名称的请求，也接受完整的 `profile`。名称与偏好在同一个事务中保存。GET `/api/products` 保持原返回结构，列表不附带各项目的偏好。GET 和 PUT `/api/products/{product_id}/profile` 读取和更新当前项目的名称及偏好。
+3. [保存逻辑](../backend/app/projects/service.py)用 `BEGIN IMMEDIATE` 取得写入机会，再核对浏览器带回的 `revision`。版本不一致时返回 409。实际改动才升版，即使内容后来改回原值，旧页面也不能覆盖已保存的设置。发生异常时名称和偏好一同回滚。
+4. [项目设置](../frontend/src/features/projects/ProjectDialog.tsx)区分选择场景与主动套用建议。[写稿表单](../frontend/src/features/writing/Writer.tsx)和[排期表单](../frontend/src/features/calendar/PlanDialog.tsx)只用项目偏好初始化新输入。手选值、旧稿和已保存计划优先。
+5. 勾选写稿偏好后，浏览器仅增加 `project_revision`。[写稿服务](../backend/app/writing/service.py)核对版本，按白名单把五项偏好加入用户消息。预览、费用估算、模型调用共用相同消息。[确认逻辑](../backend/app/writing/confirmations.py)对每次写稿绑定项目名及设置版本，在确认、队列执行和逐份发出前复查。初稿的 `prompt_versions.project` 仅记录实际采用的偏好版本号。
+6. 回归测试覆盖[项目与升级](../backend/tests/test_projects.py)、[模型预览和批次中断](../backend/tests/test_project_writing.py)与[浏览器操作](../frontend/e2e/projects.spec.ts)。测试使用隔离数据库、虚构资料和模拟模型。

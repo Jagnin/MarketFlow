@@ -77,7 +77,7 @@ test('运行日志可按服务端追踪号、级别和来源定位一次请求�
   await expect(source).toHaveValue('')
 })
 
-test('产品库暂时不可用时仍可查看日志并重试连接', async ({ page }) => {
+test('项目列表暂时不可用时仍可查看日志并重试连接', async ({ page }) => {
   const trace = await validationTrace(page)
   await page.route('**/api/products', route => route.fulfill({
     status: 503, json: { detail: '本机数据库正忙。' }, headers: { 'X-MarketFlow-Trace': trace },

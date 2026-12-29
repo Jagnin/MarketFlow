@@ -37,6 +37,6 @@ export function CostsPanel({ operations: { costs }, navigate }: ActivityProps) {
         <strong>{yuan(row.estimated_micro)}</strong>
         <small>待核对预留 {yuan(row.held_micro)}</small>
       </div>)}</div> : <p className="dash-note">暂无模型费用记录。本机模板和本机绘图不计入文本模型费用。</p>}
-    {!!costs.length && <p className="dash-note">仅统计当前产品。估算来自用量回执，未收到回执的预留单列。实际费用以供应商账单为准。</p>}
+    {!!costs.length && <p className="dash-note">仅统计当前项目。估算来自用量回执，未收到回执的预留单列。实际费用以供应商账单为准。</p>}
   </section>
 }

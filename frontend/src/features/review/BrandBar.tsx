@@ -25,7 +25,7 @@ export function BrandBar({ busy, brand, defaults, pages, update, save, arrangeAl
       <strong className="truncate">{brand.name || '隐藏品牌名'}</strong>
       <small>{palettes[brand.palette].label} · {brand.font === 'serif' ? '宋体' : '黑体'}</small>
       <small className="brand-status" role="status">{classic ? '经典版式不显示品牌' :
-        inherited ? '与产品默认一致' : '仅当前方案'}</small>
+        inherited ? '与项目默认一致' : '仅当前方案'}</small>
       <button className="button small" disabled={busy} title="按顺序重新选择版式，保留文案和已填要点"
         onClick={() => {
           const next = arrange(pages)
@@ -56,11 +56,11 @@ export function BrandBar({ busy, brand, defaults, pages, update, save, arrangeAl
         })}
       </div>
       <div className="brand-save">
-        <small>只影响本机排版。设为产品默认后，新方案沿用这套样式，旧稿保持原样。</small>
+        <small>只影响本机排版。设为项目默认后，新方案沿用这套样式，旧稿保持原样。</small>
         <button className="setup-link" disabled={busy || inherited} onClick={() => update(snapshot(defaults))}>
-          使用产品默认</button>
+          使用项目默认</button>
         <button className="button small" disabled={busy || inherited || !!brandProblem(brand)} onClick={save}>
-          {inherited && defaults.version ? '已设为产品默认' : '设为产品默认'}</button>
+          {inherited && defaults.version ? '已设为项目默认' : '设为项目默认'}</button>
       </div>
     </div>}
   </section>

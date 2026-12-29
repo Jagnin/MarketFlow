@@ -106,7 +106,7 @@ export function Settings({ guard }: { guard: (dirty: boolean) => void }) {
 
   return <div className="content settings">
     <div className="page-heading">
-      <div><h1>系统设置</h1><p>当前工作区的所有产品共用这些设置。</p></div>
+      <div><h1>系统设置</h1><p>当前工作区的所有项目共用这些设置。</p></div>
       {editing && <button className="button" disabled={busy} onClick={() => refresh()}>
         <RefreshCw className={operation === 'load' ? 'spin' : ''} />刷新设置
       </button>}

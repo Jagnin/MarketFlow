@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { button, headers, setup, title } from './publishingFixture'
 import { startWithLightTheme } from './themeFixture'
 
-test('模板实时预览、搜索和删除，产品默认可供新建图文方案沿用', async ({ page, baseURL }, info) => {
+test('模板实时预览、搜索和删除，项目默认可供新建图文方案沿用', async ({ page, baseURL }, info) => {
   const { root, draft } = await setup(page, '松页模板演练 ' + info.repeatEachIndex)
   const manuscript = await draft(title, '小红书')
   const blocked: string[] = []
@@ -33,10 +33,10 @@ test('模板实时预览、搜索和删除，产品默认可供新建图文方�
   await page.getByLabel('搜索品牌模板').fill('海湾')
   await expect(card).toHaveCount(0)
   await click('清空搜索')
-  await click('设为产品默认')
+  await click('设为项目默认')
   await click('取消')
   expect((await (await page.request.get(root + '/brand')).json()).version).toBe(0)
-  await click('设为产品默认')
+  await click('设为项目默认')
   await click('确认设为默认')
   await expect(card).toContainText('与默认一致')
   await click('删除模板')
@@ -54,7 +54,7 @@ test('模板实时预览、搜索和删除，产品默认可供新建图文方�
   expect(blocked).toEqual([])
 })
 
-test('浅色窄屏模板名不溢出，过期确认不能覆盖新的产品设置', async ({ page }, info) => {
+test('浅色窄屏模板名不溢出，过期确认不能覆盖新的项目设置', async ({ page }, info) => {
   await startWithLightTheme(page)
   const { root, draft } = await setup(page, '模板窄屏演练 ' + info.repeatEachIndex)
   await page.goto(await draft(title, '小红书'))
@@ -71,7 +71,7 @@ test('浅色窄屏模板名不溢出，过期确认不能覆盖新的产品设�
   await button(page, '保存模板').click()
   await expect(page.locator('.template-tile')).toContainText('隐藏品牌名')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-  await button(page, '设为产品默认').click()
+  await button(page, '设为项目默认').click()
   const other = { name: '另一个窗口', font: 'sans', palette: 'plum', version: 0 }
   expect((await page.request.post(root + '/brand', { headers, data: other })).ok()).toBeTruthy()
   await button(page, '确认设为默认').click()

@@ -160,5 +160,5 @@ def batch_confirm(request: Request, product_id: PositiveID, body: Confirmation, 
 def get_draft(product_id: PositiveID, draft_id: PositiveID, db: Database) -> Draft:
     run = db.scalar(service.drafts_for(product_id).where(DraftRun.id == draft_id))
     if run is None:
-        raise HTTPException(404, "在当前产品中找不到这份草稿。")
+        raise HTTPException(404, "在当前项目中找不到这份草稿。")
     return service.detail(db, run)

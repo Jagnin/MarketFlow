@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, LoaderCircle, RotateCw } from 'lucide-react'
 
 // Callers key this component by resource ID so stale data never crosses products.
-export function AsyncView<T>({ load, children, fallback }: {
+export function AsyncView<T>({ load, children, fallback, loading }: {
   load: (signal: AbortSignal) => Promise<T>
   children: (data: T) => ReactNode
   fallback?: (message: string, retry: () => void) => ReactNode
+  loading?: ReactNode
 }) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
@@ -32,6 +33,6 @@ export function AsyncView<T>({ load, children, fallback }: {
       <RotateCw />重试
     </button>
   </div>
-  if (!data) return <div className="empty" role="status"><LoaderCircle className="spin" />读取中…</div>
+  if (!data) return loading ?? <div className="empty" role="status"><LoaderCircle className="spin" />读取中…</div>
   return children(data)
 }

@@ -1,13 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   ChartNoAxesCombined, Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
-  CalendarDays, Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, Trees, UsersRound, X,
+  CalendarDays, Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
 import { AsyncView } from './shared/AsyncView'
 import { Dialog } from './shared/Dialog'
-import { ProductForm } from './features/library/Forms'
-import { Library } from './features/library/Library'
+import { ProjectSidebar } from './features/projects/ProjectList'
 import { Writer, type Seed } from './features/writing/Writer'
 import { Workbench } from './features/review/Workbench'
 import { ReviewPage } from './features/review/ReviewPage'
@@ -22,6 +21,20 @@ import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
 import { useBackground } from './features/appearance/BackgroundPicker'
 import type { Focus } from './features/calendar/api'
+
+const Library = lazy(() => import('./features/library/Library').then(
+  module => ({ default: module.Library }),
+  () => ({ default: () => <div className="empty" role="alert">
+    <p>无法加载项目资料，请确认本机服务已启动，再刷新页面。</p>
+    <button className="button" onClick={() => location.reload()}>刷新页面</button>
+  </div> }),
+))
+
+const ProjectDialog = lazy(() => import('./features/projects/ProjectDialog').catch(() => ({
+  default: ({ close }: { close: () => void }) => <Dialog title="项目设置" close={close}>
+    <p role="alert">无法加载项目设置，请检查本机服务并刷新页面。</p>
+  </Dialog>,
+})))
 
 const Calendar = lazy(() => import('./features/calendar/Calendar').catch(() => ({
   default: () => <div className="empty" role="alert">
@@ -99,7 +112,8 @@ function Workspace({ initial }: { initial: Product[] }) {
   const [calendarItem, setCalendarItem] = useState<Focus>()
   const [editing, setEditing] = useState(false)
   const drawing = useDrawing()
-  const [modal, setModal] = useState<'create' | 'help' | null>(null)
+  const [modal, setModal] = useState<'create' | 'project' | 'help' | null>(null)
+  const [projectNotice, notify] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
   const background = useBackground()
@@ -107,8 +121,14 @@ function Workspace({ initial }: { initial: Product[] }) {
   const current = products.find(p => p.id === selected) ?? (missingProduct ? undefined : products[0])
   const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
-    { library: '产品资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
+    { library: '项目资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
       dashboard: '运营概览', calendar: '内容日历', assets: '素材中心', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
+
+  useEffect(() => {
+    if (!projectNotice) return
+    const timer = setTimeout(() => notify(''), 3600)
+    return () => clearTimeout(timer)
+  }, [projectNotice])
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -119,7 +139,12 @@ function Workspace({ initial }: { initial: Product[] }) {
     if (current) localStorage.setItem('mf.product', String(current.id))
   }, [title, view, current])
   useEffect(() => {
+    const previous = location.href
     function followLink() {
+      if (modal === 'create' || modal === 'project') {
+        history.replaceState(null, '', previous)
+        return
+      }
       if (!allowLeave(editing)) {
         history.replaceState(null, '', hashFor(view, current?.id))
         return
@@ -137,7 +162,7 @@ function Workspace({ initial }: { initial: Product[] }) {
     }
     window.addEventListener('hashchange', followLink)
     return () => window.removeEventListener('hashchange', followLink)
-  }, [view, editing, current?.id])
+  }, [view, editing, current?.id, modal])
 
   function navigate(next: Page, target?: string | Focus) {
     if (view !== next && !allowLeave(editing)) return
@@ -159,9 +184,9 @@ function Workspace({ initial }: { initial: Product[] }) {
     navigate('calendar', target)
   }
 
-  function switchTo(p: Product) {
-    if (!allowLeave(editing)) return
-    const next = view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
+  function switchTo(p: Product, created = false) {
+    if (!allowLeave(editing)) return false
+    const next = created ? 'library' : view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
       || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar' ? view : 'library'
     setPublishItem(undefined)
     setCalendarItem(undefined)
@@ -170,12 +195,24 @@ function Workspace({ initial }: { initial: Product[] }) {
     history.replaceState(null, '', hashFor(next))
     setMobileNav(false)
     window.scrollTo(0, 0)
+    return true
   }
 
-  function created(product: Product) {
-    setProducts([...products, product])
-    switchTo(product)
+  function savedProject(product: Product) {
     setModal(null)
+    if (modal === 'create') {
+      setProducts(items => [...items, product])
+      const switched = switchTo(product, true)
+      notify(switched ? '项目已创建，可导入第一份资料' : '项目已创建，可从左侧切换')
+    } else {
+      setProducts(items => items.map(p => p.id === product.id ? product : p))
+      notify(view === 'writer' ? '项目设置已保存，保留当前写稿输入' : '项目设置已保存')
+    }
+  }
+
+  function editProject() {
+    setMobileNav(false)
+    setModal('project')
   }
 
   function newProduct() {
@@ -215,7 +252,7 @@ function Workspace({ initial }: { initial: Product[] }) {
           onClick={() => navigate('accounts')}><UsersRound />账号中心</button>
         <div className="nav-label library-divider">知识库</div>
         <button className="nav-item" aria-current={view === 'library' ? 'page' : undefined}
-          onClick={() => navigate('library')}><LibraryBig />产品资料</button>
+          onClick={() => navigate('library')}><LibraryBig />项目资料</button>
         <button className="nav-item" aria-current={view === 'assets' ? 'page' : undefined}
           onClick={() => navigate('assets')}><Images />素材中心</button>
         <button className="nav-item" aria-current={view === 'prompts' ? 'page' : undefined}
@@ -223,21 +260,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <button className="nav-item" aria-current={view === 'history' ? 'page' : undefined}
           onClick={() => navigate('history')}><History />版本记录</button>
       </nav>
-      <div className="products">
-        <div className="nav-label">我的产品
-          <button className="icon" title="新建产品" aria-label="新建产品" onClick={newProduct}><Plus /></button>
-        </div>
-        <div className="product-list">
-          {products.map(p => <button key={p.id} className="nav-item product-item"
-            aria-pressed={p.id === current?.id} onClick={() => switchTo(p)}>
-            <span aria-hidden="true" className={'product-symbol color-' + (p.id % 4)}>
-              {p.demo ? (p.id === 1 ? <Trees /> : <Sun />) : Array.from(p.name)[0]}
-            </span>
-            <span className="truncate">{p.name}</span>
-            {p.id === current?.id && <Check className="check" />}
-          </button>)}
-        </div>
-      </div>
+      <ProjectSidebar items={products} current={current?.id} choose={switchTo} create={newProduct} edit={editProject} />
       <div className="sidebar-foot">
         <button className="nav-item" aria-current={view === 'settings' ? 'page' : undefined}
           onClick={() => navigate('settings')}><Settings2 />系统设置</button>
@@ -285,25 +308,31 @@ function Workspace({ initial }: { initial: Product[] }) {
         {view === 'assets' && <Suspense fallback={<div className="empty" role="status">正在打开素材中心…</div>}>
           <Assets key={current.id} product={current.id} open={navigate} />
         </Suspense>}
-        {(view === 'library' || view === 'history') && <Library key={current.id} product={current}
-          view={view} navigate={navigate} writeFrom={writeFrom} />}
+        {(view === 'library' || view === 'history') && <Suspense fallback={<div className="empty" role="status">正在打开项目资料…</div>}>
+          <Library key={current.id} product={current} view={view} navigate={navigate} writeFrom={writeFrom} configure={editProject} />
+        </Suspense>}
       </> : missingProduct ?
-        <section className="empty welcome"><FolderOpen /><h1>找不到稿件所属的产品</h1>
-          <p>请检查链接或选择本机已有的产品。</p>
+        <section className="empty welcome"><FolderOpen /><h1>找不到稿件所属的项目</h1>
+          <p>请检查链接或选择本机已有的项目。</p>
           <button className="button" onClick={() => navigate('board')}>返回工作台</button>
         </section> :
-        <section className="empty welcome"><FolderOpen /><h1>创建第一份产品资料库</h1>
-          <p>使用虚构产品和 Markdown 资料，试试版本管理。</p>
-          <button className="button primary" onClick={newProduct}><Plus />创建产品</button>
+        <section className="empty welcome"><FolderOpen /><h1>创建第一个运营项目</h1>
+          <p>为品牌、社团或个人账号选择场景，导入虚构的 Markdown 资料开始创作。</p>
+          <button className="button primary" onClick={newProduct}><Plus />创建项目</button>
         </section>}
     </main>
     {background.picker}
-    {modal === 'create' && <ProductForm close={() => setModal(null)} done={created} />}
+    {projectNotice && <div role="status" className="toast"><Check />{projectNotice}
+      <button className="icon" aria-label="关闭项目提示" onClick={() => notify('')}><X /></button>
+    </div>}
+    {(modal === 'create' || modal === 'project') && <Suspense fallback={null}>
+      <ProjectDialog product={modal === 'project' ? current : undefined} close={() => setModal(null)} done={savedProject} />
+    </Suspense>}
     {modal === 'help' && <Dialog title="MarketFlow 使用指南" close={() => setModal(null)}>
       <ol className="guide">
         <li>点击右上角「更换背景」预览内置背景或选择本机图片。左下角可切换深浅模式。外观仅保存在当前浏览器。</li>
-        <li>从左侧切换产品。点击「我的产品」旁的加号可新建独立资料库。</li>
-        <li>在「运营概览」查看当前产品近 7 天或 30 天的创作、账号日报、发布记录和费用。账号数据需要手动录入。</li>
+        <li>在左侧「运营项目」旁点加号新建项目，点设置图标调整场景、受众、语言和主要平台。切换项目即可查看各自的资料、稿件与排期。</li>
+        <li>在「运营概览」查看当前项目近 7 天或 30 天的创作、账号日报、发布记录和费用。账号数据需要手动录入。</li>
         <li>在「内容日历」安排选题或关联稿件，在「未排期」中给现有稿件定时间。计划使用北京时间，到期只在日历内提示。改版后要重新关联。模拟发布和手动登记分开显示。</li>
         <li>选择「导入资料」，上传不超过 1 MiB 的 UTF-8 Markdown 文件，按需填写来源。</li>
         <li>在「素材中心」给图片命名、分类，查看引用或保存品牌模板。在审核页点「从素材库选择」复用图片，采用后会生成需要重审的新草稿。</li>
@@ -311,7 +340,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>修订已有资料时选择「添加版本」。在版本菜单中切换快照，或从「版本记录」打开历史原文。</li>
         <li>「阅读」按段落显示内容，「原文」保留 Markdown 标记。链接、图片和 HTML 仅作文字展示。</li>
         <li>在「AI 写稿」中选段，选择不同平台和稿型，同题生成的稿件可以独立审核。</li>
-        <li>在「任务中心」查看当前产品的后台进度、结果和日志。付费任务不会自动重试，取消也可能产生已发出请求的费用。</li>
+        <li>在「任务中心」查看当前项目的后台进度、结果和日志。付费任务不会自动重试，取消也可能产生已发出请求的费用。</li>
         <li>「系统设置」对整个工作区生效，可调整生成方式和预算、管理本机备份、检查数据库与版本。</li>
         <li>遇到报错，可在「系统设置 → 运行日志」中搜索追踪号或任务编号，查看处理建议或导出诊断报告。</li>
         <li>从工作台打开稿件，核对原文，提交审核后逐份批准或退回。修改已批稿件会生成新草稿。</li>
@@ -322,7 +351,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>只有当前批准版可以复制或导出。可单独下载文案和配图，也可从小红书助手按顺序打包。</li>
         <li>在「发布中心」选择同平台账号模拟发布。小红书稿件还可用「小红书发布助手」分开复制标题、正文和下载素材包。打开创作平台不会自动发帖。</li>
         <li>「登记笔记链接」只记录你确认已手动发布的笔记，未经平台核验。模拟和手动记录都可以单独回填数据。</li>
-        <li>「账号中心」按产品记录账号和每日数据。请使用虚构示例，系统不会登录平台或发帖。</li>
+        <li>「账号中心」按项目记录账号和每日数据。请使用虚构示例，系统不会登录平台或发帖。</li>
       </ol>
       <p className="form-hint">模板在本机运行。可在「系统设置」为写稿和策划分别选择模型。请核对预览中的接收地址、每次调用的内容和整组费用再确认。本机推理也需确认。请只使用虚构资料，稿件不会自动发布。</p>
     </Dialog>}

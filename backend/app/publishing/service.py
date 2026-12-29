@@ -142,7 +142,7 @@ def _locked_record(db: Session, product_id: int, record_id: int, body: RecordVer
         )
     ).one_or_none()
     if row is None:
-        raise HTTPException(404, "当前产品中没有这条发布记录。")
+        raise HTTPException(404, "当前项目中没有这条发布记录。")
     post, is_current = row
     if post.undone_at or post.version != body.version:
         raise HTTPException(409, "发布记录已变化，请刷新后再操作。")

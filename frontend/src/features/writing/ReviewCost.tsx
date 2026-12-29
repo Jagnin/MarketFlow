@@ -43,7 +43,7 @@ export function SetupGuide({ close, product, desk, refresh }: SetupProps) {
       <li>保存后回到这里，点击「重新读取模型」。已填写的主题和选段将保留。</li>
     </ol>
     <div className="review-cost">
-      {deepseek && <p className="form-hint">点击「查询模型列表」会用本机密钥向 api.deepseek.com 验证一次。不发送选题或产品资料，不生成文稿。</p>}
+      {deepseek && <p className="form-hint">点击「查询模型列表」会用本机密钥向 api.deepseek.com 验证一次。不发送选题或项目资料，不生成文稿。</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {model && <p role="status">验证通过，官方模型列表中包含 {model}。写稿仍需单独确认费用。</p>}
       <div className="form-actions">

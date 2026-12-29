@@ -44,7 +44,7 @@ def get_account(db: Session, product_id: int, account_id: int) -> Account:
         select(Account).where(Account.id == account_id, Account.product_id == product_id)
     )
     if account is None:
-        raise HTTPException(404, "在当前产品中找不到这个账号。")
+        raise HTTPException(404, "在当前项目中找不到这个账号。")
     return account
 
 
@@ -59,7 +59,7 @@ def assign_name(db: Session, account: Account, name: str) -> None:
         )
     )
     if duplicate is not None:
-        raise HTTPException(409, "当前产品在该平台已有同名账号，请检查已归档账号或更换名称。")
+        raise HTTPException(409, "当前项目在该平台已有同名账号，请检查已归档账号或更换名称。")
     account.name = name
     account.name_key = key
 

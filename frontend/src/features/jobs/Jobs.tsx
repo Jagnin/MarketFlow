@@ -50,7 +50,7 @@ export function Jobs({ tasks, open, write }: Props) {
           {name} <span>{name === '全部' ? items.length : items.filter(job => group(job) === name).length}</span>
         </button>)}
       </div>
-      <small role="status">{tasks.pending ? tasks.pending + ' 个任务进行中 · 自动刷新' : '当前产品 · 最近任务'}</small>
+      <small role="status">{tasks.pending ? tasks.pending + ' 个任务进行中 · 自动刷新' : '当前项目 · 最近任务'}</small>
     </div>
     {notice && <div className="job-notice" role="status">{notice}
       <button className="icon" aria-label="关闭提示" onClick={() => setNotice('')}><X /></button>
@@ -64,7 +64,7 @@ export function Jobs({ tasks, open, write }: Props) {
           <h2>没有符合条件的任务</h2>
           <button className="button" onClick={() => setFilter('全部')}>查看全部任务</button>
         </> : <>
-          <h2>这个产品还没有后台任务</h2>
+          <h2>这个项目还没有后台任务</h2>
           <p>提交写稿、图文策划或绘图任务后，可在这里查看进度和结果。</p>
           <button className="button primary" onClick={write}><PenLine />去写稿</button>
         </>}
@@ -72,7 +72,7 @@ export function Jobs({ tasks, open, write }: Props) {
       {visible.map(job => <JobRow key={job.id} job={job} open={open}
         show={action => { setNotice(''); select({ id: job.id, action }) }} />)}
     </section>}
-    <p className="muted job-help">仅显示当前产品进行中的任务和最近 100 条结束记录。重启本机服务会清空临时预览。付费任务不会自动重试，请先核对已有稿件和费用。</p>
+    <p className="muted job-help">仅显示当前项目进行中的任务和最近 100 条结束记录。重启本机服务会清空临时预览。付费任务不会自动重试，请先核对已有稿件和费用。</p>
     {selected && selection && <JobDialog job={selected} action={selection.action} close={() => select(undefined)}
       done={message => { select(undefined); setNotice(message); setFilter('全部') }} />}
   </div>

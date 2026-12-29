@@ -77,7 +77,7 @@ export function Publication({ product, item, destinations, open, setDirty, busy,
     {!locked && !target && <div className="source-change">
       {item.channel === '通用' ? <>通用稿需要先指定平台并重新审核。<button className="setup-link"
         onClick={() => open(item.id)}>去编辑稿件</button></> :
-        <>请添加当前产品的{item.channel}示例账号，或在账号中心恢复已归档的账号。</>}
+        <>请添加当前项目的{item.channel}示例账号，或在账号中心恢复已归档的账号。</>}
     </div>}
     {(confirming || (post && !reading)) && <div className="pub-summary">
       <Thumbnail item={item} product={product} />

@@ -68,7 +68,7 @@ export function AssetPicker({ product, card, position, disabled, close, saved }:
   return <Dialog title="从素材库选择" close={close} busy={busy}>
     <div className="asset-picker" aria-busy={busy}>
       <div hidden={!!item}>
-        <p className="muted">仅显示当前产品的素材。选择一张图片，预览并确认后才会修改稿件。</p>
+        <p className="muted">仅显示当前项目的素材。选择一张图片，预览并确认后才会修改稿件。</p>
         <AssetBrowser product={product} select={choose} revision={revision} />
       </div>
       {item && <div className="asset-pick-preview">

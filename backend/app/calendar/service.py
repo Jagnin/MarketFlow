@@ -26,7 +26,7 @@ def _unpublished(db: Session, revision_id: int | None) -> None:
 def _editable(db: Session, product_id: int, plan_id: int, version: int) -> CalendarPlan:
     plan = db.get(CalendarPlan, plan_id)
     if plan is None or plan.product_id != product_id:
-        raise HTTPException(404, "当前产品中没有这条排期。")
+        raise HTTPException(404, "当前项目中没有这条排期。")
     if plan.cancelled_at or plan.version != version:
         raise HTTPException(409, "排期已变化或已取消，请刷新后确认。")
     _unpublished(db, plan.revision_id)

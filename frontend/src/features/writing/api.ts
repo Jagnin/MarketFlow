@@ -8,6 +8,7 @@ export type Selection = Imported & {
   kind: '短帖' | '短文'
   channel: string
   blocks: number[]
+  project_revision?: number
 }
 
 type Budget = {
@@ -21,7 +22,7 @@ type Budget = {
 export type DraftInfo = Pick<Selection, 'topic' | 'kind' | 'channel'> & {
   id: number
   model: string
-  prompt_versions?: { writing: number; platform: number } | null
+  prompt_versions?: { writing: number; platform: number; project?: number } | null
   created_at: string
 }
 

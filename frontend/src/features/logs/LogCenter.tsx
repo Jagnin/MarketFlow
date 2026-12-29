@@ -61,7 +61,7 @@ export function LogCenter({ job }: { job?: string }) {
       <div className="log-heading">
         <div>
           <h2><ScrollText />运行日志</h2>
-          <p className="muted">所有产品共用 · 本机保留近 30 天的最新 1,000 条事件</p>
+          <p className="muted">所有项目共用 · 本机保留近 30 天的最新 1,000 条事件</p>
         </div>
         <div className="log-actions">
           <button className="button" disabled={busy} onClick={() => apply()}>

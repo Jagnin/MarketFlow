@@ -86,7 +86,7 @@ test('同一主题分别审批，退回重写、旧版本和成稿导出', async
   expect(external).toEqual([])
 })
 
-test('工作台、队列和审稿适配窄屏，跨产品隔离', async ({ page }, info) => {
+test('工作台、队列和审稿适配窄屏，跨项目隔离', async ({ page }, info) => {
   await startWithLightTheme(page)
   const topic = '周末回顾怎么整理？'
   await compose(page, topic)
@@ -110,7 +110,7 @@ test('工作台、队列和审稿适配窄屏，跨产品隔离', async ({ page 
   await page.screenshot({ path: info.outputPath('narrow.png'), fullPage: true })
 })
 
-test('审核链接定位产品和稿件，未知产品不会回退到其他资料库', async ({ page }) => {
+test('审核链接定位项目和稿件，未知项目不会回退到其他资料库', async ({ page }) => {
   const topic = '课间记笔记'
   await compose(page, topic)
   const link = page.url()
@@ -122,7 +122,7 @@ test('审核链接定位产品和稿件，未知产品不会回退到其他资�
   await expect(page.locator('.manuscript')).toContainText(topic)
   await expect(page.locator('.topbar')).toContainText('松页笔记')
   await page.goto(link.replace('#review/1/', '#review/99999/'))
-  await expect(page.getByText('找不到稿件所属的产品')).toBeVisible()
+  await expect(page.getByText('找不到稿件所属的项目')).toBeVisible()
   await expect(page.locator('.manuscript')).toHaveCount(0)
 })
 

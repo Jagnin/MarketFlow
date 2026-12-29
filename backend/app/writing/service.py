@@ -7,9 +7,10 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.jobs import state as jobs
 from app.library.markdown import read_blocks
-from app.library.models import Document, Product, Version
+from app.library.models import Document, Version
 from app.library.service import get_version
 from app.planning.models import PlanCharge
+from app.projects.service import current as current_profile
 from app.prompts.service import Active, current
 from app.providers import client
 from app.providers.catalog import TEMPLATE, Provider
@@ -17,7 +18,7 @@ from app.review.models import Revision
 from app.system.preferences import check_billing
 
 from . import prompt
-from .confirmations import Prepared, check_prompts
+from .confirmations import PROJECT_CHANGED, Prepared, check_prompts
 from .models import DraftRun
 from .schemas import (
     Batch,
@@ -54,7 +55,13 @@ def prepare(
     db: Session, product_id: int, selection: Selection | Batch, provider: Provider = TEMPLATE
 ) -> tuple[Prepared, ...]:
     version_id, excerpts = source(db, product_id, selection)
-    product = db.get(Product, product_id).name
+    profile = current_profile(db, product_id)
+    use_preferences = selection.project_revision is not None
+    if use_preferences:
+        if provider == TEMPLATE:
+            raise HTTPException(422, "本地模板不使用模型写稿偏好。")
+        if profile.revision != selection.project_revision:
+            raise HTTPException(409, PROJECT_CHANGED)
     targets = (
         selection.targets
         if isinstance(selection, Batch)
@@ -65,7 +72,7 @@ def prepare(
     style = current(db, product_id, "writing") if provider != TEMPLATE else builtin
     for target in targets:
         brief = Brief(
-            product=product,
+            product=profile.name,
             topic=selection.topic,
             audience=selection.audience,
             kind=target.kind,
@@ -75,7 +82,13 @@ def prepare(
         platform = (
             current(db, product_id, "platform", target.channel) if provider != TEMPLATE else builtin
         )
-        messages = prompt.messages(brief, style.content, platform.content)
+        messages = prompt.messages(
+            brief,
+            style.content,
+            platform.content,
+            project=profile.revision > 0,
+            preferences=profile if use_preferences else None,
+        )
         result.append(
             Prepared(
                 product_id,
@@ -85,6 +98,8 @@ def prepare(
                 provider.estimate(messages),
                 style,
                 platform,
+                profile.revision,
+                use_preferences,
             )
         )
     return tuple(result)
@@ -138,14 +153,16 @@ def check_budget(usage: Budget, estimate: int) -> None:
         raise HTTPException(409, "本月可用预算不足，本次未调用模型。")
 
 
-def template_body(brief: Brief) -> str:
+def template_body(brief: Brief, *, project: bool = False) -> str:
     facts = (" " if brief.kind == "短帖" else "\n\n").join(e.text for e in brief.excerpts)
     topic = brief.topic
     heading = {
-        "小红书": f"{topic}\n\n{brief.product}使用笔记",
+        "小红书": f"{topic}\n\n{brief.product}" + (" · 笔记" if project else "使用笔记"),
         "抖音": f"{topic}\n\n这条视频聊聊{brief.product}。",
         "B站": f"【{brief.product}动态】{topic}",
-        "微信公众号": f"{topic}\n\n给{brief.audience}的{brief.product}使用说明",
+        "微信公众号": f"{topic}\n\n写给{brief.audience} · {brief.product}"
+        if project
+        else f"{topic}\n\n给{brief.audience}的{brief.product}使用说明",
         "X": f"{brief.product} · {topic}",
         "通用": f"{topic}\n\n{brief.product}",
     }[brief.channel]
@@ -187,6 +204,7 @@ def create_runs(db: Session, items: tuple[Prepared, ...], model: str, now: str) 
             else {
                 "writing": item.style.number,
                 "platform": item.platform.number,
+                **({"project": item.profile_revision} if item.use_preferences else {}),
             },
             cost_micro=0 if model == "mock" else item.estimate,
         )
@@ -201,7 +219,7 @@ def create_runs(db: Session, items: tuple[Prepared, ...], model: str, now: str) 
 def template(db: Session, items: tuple[Prepared, ...], *, job_id: int | None = None) -> BatchResult:
     runs = create_runs(db, items, "mock", timestamp())
     for item, run in zip(items, runs, strict=True):
-        save_initial(db, run, template_body(item.brief))
+        save_initial(db, run, template_body(item.brief, project=item.profile_revision > 0))
     if job_id:
         jobs.saved(db, job_id, runs)
     db.commit()
