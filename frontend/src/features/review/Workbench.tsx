@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import {
   ArrowUpRight, CheckCircle2, ChevronRight, ClipboardCheck, FilePenLine, Files,
-  Layers3, PenLine, Plus, RefreshCw, Search, Wallet,
+  Layers3, PenLine, Plus, RefreshCw, Search, UsersRound, Wallet,
 } from 'lucide-react'
 import { dateText } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
@@ -31,7 +31,7 @@ export function Workbench(props: Props) {
     <div className="page-heading">
       <div>
         <h1>{props.queue ? '审核中心' : '内容工作台'}</h1>
-        <p>{props.queue ? '优先显示待审核稿件，逐份核对正文和依据。' : '当前产品的创作与审核进度'}</p>
+        <p>{props.queue ? '优先显示待审核稿件，逐份核对正文和依据。' : '查看各平台的创作与审核进度'}</p>
       </div>
       <div className="desk-buttons">
         <button className="button" aria-label="刷新工作台" title="刷新工作台" onClick={() => setReload(n => n + 1)}><RefreshCw /></button>
@@ -72,7 +72,7 @@ export function Workbench(props: Props) {
                     <Channel name={c.channel} /><span>{c.kind}</span>{c.has_cover && <span className="pill">{c.image_count > 1 ? c.image_count + ' 张图' : '含配图'}</span>}<ArrowUpRight />
                   </div>
                   <strong>{c.title || c.topic}</strong>
-                  <div className="ticket-sub"><span>选题 #{c.topic_id}</span><span>{c.audience}</span></div>
+                  <div className="ticket-sub"><span>选题 #{c.topic_id}</span><span><UsersRound />{c.audience}</span></div>
                   {c.reason && <div className="return-note">退回 · {c.reason}</div>}
                   {c.latest !== c.number && <div className="source-change">资料已更新至 v{c.latest}</div>}
                   <div className="ticket-bottom"><span>稿件 #{c.id} · v{c.revision}</span><time>{dateText(c.updated_at).slice(5)}</time></div>
@@ -105,7 +105,7 @@ function Metrics({ data }: { data: Board }) {
   const returned = data.cards.filter(c => c.reason).length
   return <section className="metrics" aria-label="当前产品概览">
     <div className="panel stat">
-      <div><Files />近 7 天生成</div>
+      <div><span className="stat-symbol"><Files /></span>近 7 天生成</div>
       <strong>{days.reduce((n, d) => n + d.n, 0)}</strong>
       <small>累计 {data.cards.length} 份</small>
       <div className="weekly" aria-label="最近七天每日生成数">{days.map(d =>
@@ -113,13 +113,13 @@ function Metrics({ data }: { data: Board }) {
       </div>
     </div>
     <div className="panel stat">
-      <div><ClipboardCheck />待审核</div><strong>{pending}</strong><small>另有 {returned} 份退回待改</small>
+      <div><span className="stat-symbol"><ClipboardCheck /></span>待审核</div><strong>{pending}</strong><small>另有 {returned} 份退回待改</small>
     </div>
     <div className="panel stat">
-      <div><CheckCircle2 />已批准</div><strong>{approved}</strong><small>可导出到本机</small>
+      <div><span className="stat-symbol"><CheckCircle2 /></span>已批准</div><strong>{approved}</strong><small>可导出到本机</small>
     </div>
     <div className="panel stat cost">
-      <div><Wallet />本月 AI 费用估算</div><strong>{yuan(data.estimated_micro)}</strong>
+      <div><span className="stat-symbol"><Wallet /></span>本月 AI 费用估算</div><strong>{yuan(data.estimated_micro)}</strong>
       <small>另有 {yuan(data.held_micro)} 待核对预留</small>
     </div>
   </section>

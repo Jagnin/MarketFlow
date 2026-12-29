@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './styles/base.css'
+import './styles/background.css'
 import './styles/library.css'
 import './styles/writing.css'
 import './styles/desk.css'
@@ -17,4 +18,5 @@ import './styles/batch.css'
 import './styles/plan.css'
 import './styles/brand.css'
 
+document.documentElement.dataset.theme = localStorage.getItem('mf.theme') === 'light' ? 'light' : 'dark'
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

@@ -5,17 +5,18 @@
 .accounts .success {justify-content:space-between;margin-bottom:18px;padding-block:4px}
 .account-setup {padding:clamp(28px,5vw,66px) 20px;display:grid;justify-items:center;text-align:center;gap:12px}
 .account-setup p {line-height:1.9;font-size:14px}
-.account-emblem {display:grid;place-items:center;border-radius:15px;width:54px;height:54px;background:var(--mint);color:var(--green);margin-bottom:6px}
+.account-emblem {display:grid;place-items:center;border-radius:var(--panel-radius);width:54px;height:54px;background:var(--accent-bg);color:var(--accent);margin-bottom:6px}
 .account-emblem svg {height:27px;width:27px}
 .platform-choices {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));width:min(100%,760px);margin-top:16px}
-.platform-choices button {padding:16px 12px;justify-content:space-between;border-radius:10px;border:1px solid var(--edge);color:var(--muted)}
-.platform-choices button:hover {color:var(--green);border-color:var(--accent-edge);background:var(--tint)}
+.platform-choices button {padding:16px 12px;justify-content:space-between;border-radius:var(--control-radius);border:1px solid var(--edge);color:var(--copy);background:var(--subtle)}
+.platform-choices button:hover {color:var(--accent);border-color:var(--accent-edge);background:var(--tint)}
 .account-metrics {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:25px}
 .account-caption {justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 .account-grid,.account-day {display:grid;align-items:center;gap:12px;grid-template-columns:minmax(100px,1.45fr) repeat(3,minmax(85px,1fr)) minmax(80px,.95fr) 145px;padding:16px 20px}
-.account-head {color:var(--muted);font-size:12px;background:var(--subtle);padding-block:11px}
+.account-head {color:var(--copy);font-size:12px;background:var(--subtle);padding-block:11px}
 .account-table {overflow:hidden}
 .account-row {border-top:1px solid var(--rule)}
+.account-row:hover,.account-row:focus-within {background:var(--subtle)}
 .account-name,.account-value,.account-coverage {display:grid;gap:4px}
 .account-name {justify-items:start;gap:6px}
 .account-value strong {font-size:17px;font-weight:600}
@@ -23,19 +24,20 @@
 .account-grid small,.account-day small {display:none}
 .account-coverage>div {display:flex;gap:1px;width:min(100%,88px)}
 .account-coverage i {height:8px;background:var(--edge);flex:1;border-radius:2px}
-.account-coverage i[data-filled=true] {background:var(--green)}
+.account-coverage i[data-filled=true] {background:var(--action)}
 .account-actions {gap:6px;justify-content:space-between}
-.account-history-toggle,.account-correct {color:var(--green);font-size:13px;gap:3px;padding-block:6px}
+.account-history-toggle,.account-correct {color:var(--accent);font-size:13px;gap:3px;padding-block:6px}
+.account-history-toggle:hover,.account-correct:hover {text-decoration:underline;text-underline-offset:3px}
 .account-history-toggle svg,.account-correct svg {width:15px;height:15px}
 .account-history-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
-.account-history {background:var(--subtle);margin:0 13px 15px;border:1px solid var(--rule);border-radius:10px;padding:14px}
+.account-history {background:var(--inset);margin:0 13px 15px;border:1px solid var(--rule);border-radius:var(--control-radius);padding:14px}
 .account-history h3 {font-size:14px;margin:0 0 10px}
 .account-history h3 small {font-size:12px;margin-left:6px}
 .account-day {grid-template-columns:108px repeat(5,minmax(0,1fr)) 52px;font-size:13px;padding:7px 0}
 .account-day+.account-day {border-top:1px solid var(--edge)}
 .account-footnote {font-size:12px;color:var(--muted);border-top:1px solid var(--rule);padding:14px 20px}
 .account-form .destination {align-items:center;overflow-wrap:anywhere}
-.account-form select {width:100%;display:block;margin-top:7px;border:1px solid var(--edge);border-radius:8px;padding:10px;background:var(--paper);font-weight:400}
+.account-form select {width:100%;display:block;margin-top:7px;border:1px solid var(--edge);border-radius:var(--control-radius);padding:10px;background:var(--inset);font-weight:400}
 .account-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 @media (max-width:1080px) {
  .account-grid {padding-inline:13px;gap:8px}

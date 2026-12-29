@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 import { readFile } from 'node:fs/promises'
 
 function button(page: Page, name: string) {
@@ -6,6 +7,7 @@ function button(page: Page, name: string) {
 }
 
 test('配图先预览再采用，批准才解锁下载，移除后要重审', async ({ page, baseURL }, info) => {
+  await startWithLightTheme(page)
   const external: string[] = []
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))

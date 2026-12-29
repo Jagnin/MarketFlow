@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 import { readFile } from 'node:fs/promises'
 import { button, headers, setup, title } from './publishingFixture'
 
@@ -164,6 +165,7 @@ test('整组导入、排序、逐张核对、按序导出与历史批准版本',
 })
 
 test('整组生成可中止与续画，校正、恢复、移除只作用于选中图片', async ({ page }, info) => {
+  await startWithLightTheme(page)
   const images = await sheets(page)
   const { draft, root } = await setup(page, '松页笔记 · 绘图重试 ' + info.repeatEachIndex)
   const url = await draft(title, '小红书')

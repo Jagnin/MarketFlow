@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 import { readFile } from 'node:fs/promises'
 
 function button(page: Page, name: string) {
@@ -86,6 +87,7 @@ test('同一主题分别审批，退回重写、旧版本和成稿导出', async
 })
 
 test('工作台、队列和审稿适配窄屏，跨产品隔离', async ({ page }, info) => {
+  await startWithLightTheme(page)
   const topic = '周末回顾怎么整理？'
   await compose(page, topic)
   await button(page, '工作台').click()

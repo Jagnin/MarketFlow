@@ -1,15 +1,17 @@
 .library-divider {margin-top:16px}
 .review-path,.siblings,.review h2,.timeline-log li,.review-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.review-path {color:var(--muted);font-size:13px}
+.review {overflow-wrap:anywhere}
+.review-path {color:var(--copy);font-size:13px}
 .review h1 {margin:14px 0 20px;font-size:24px}
 .siblings {margin-bottom:18px}
-.siblings button {border-radius:8px;border:1px solid var(--edge);padding:8px 11px;background:var(--paper);color:var(--copy);font-size:13px}
-.siblings button[aria-pressed=true] {color:var(--green);border-color:var(--accent-edge);background:var(--mint);font-weight:600}
+.siblings button {border-radius:var(--control-radius);border:1px solid var(--edge);padding:8px 11px;background:var(--paper);color:var(--copy);font-size:13px}
+.siblings button:hover {border-color:var(--accent-edge);background:var(--subtle)}
+.siblings button[aria-pressed=true] {color:var(--accent);border-color:var(--accent-edge);background:var(--accent-bg);font-weight:600}
 .review-columns {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
 .manuscript,.evidence,.reference-column,.timeline-log,.replace-source,.copy-fields,.old-copy {display:grid;align-content:start;gap:15px;min-width:0}
 .review .panel {padding:22px}
 .review h2 {font-size:17px}
-.review h2 svg {color:var(--green)}
+.review h2 svg {color:var(--accent)}
 .review .manuscript {padding:26px}
 .copy-title {font-size:21px;margin-top:8px}
 .copy-body,.old-copy {line-height:1.9;white-space:pre-wrap;color:var(--copy)}
@@ -17,8 +19,8 @@
 .copy-fields {padding:0;margin:0;border:none}
 .copy-fields label,.review-cost label:not(.consent) {font-weight:550;font-size:13px}
 .review select,.review textarea,.review-cost textarea,.copy-fields input:not([hidden]) {
-  display:block;font:inherit;font-size:14px;font-weight:400;background:var(--paper);color:var(--ink);
-  padding:10px;border:1px solid var(--edge);border-radius:8px;width:100%;margin-top:6px;line-height:1.6
+  display:block;min-width:0;font:inherit;font-size:14px;font-weight:400;background:var(--inset);color:var(--ink);
+  padding:10px;border:1px solid var(--edge);border-radius:var(--control-radius);width:100%;margin-top:6px;line-height:1.6
 }
 .review textarea,.review-cost textarea {resize:vertical;min-height:100px;line-height:1.85;font-size:15px}
 .review textarea:focus,.review-cost textarea:focus {outline:2px solid var(--focus)}
@@ -26,14 +28,14 @@
 .review-actions>.desk-buttons {flex-wrap:wrap}
 .review-actions>p {width:100%}
 .review-actions .setup-link {font-size:13px}
-.success {padding:9px 12px;color:var(--green);background:var(--mint);border-radius:8px;font-size:13px}
-.review-source,.old-copy {font:14px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;white-space:pre-wrap;background:var(--subtle);padding:13px;border-radius:10px;max-height:390px;overflow:auto}
+.success {padding:9px 12px;color:var(--success);background:var(--success-bg);border-radius:var(--control-radius);font-size:13px}
+.review-source,.old-copy {font:14px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;white-space:pre-wrap;background:var(--inset);padding:13px;border-radius:var(--control-radius);max-height:390px;overflow:auto}
 .review-source {margin-top:10px}
 .evidence .source-change p {margin:6px 0}
 .evidence .source-change small {color:inherit;font-size:12px}
-.evidence summary {cursor:pointer;color:var(--green);font-size:13px}
+.evidence summary {cursor:pointer;color:var(--accent);font-size:13px}
 .evidence .quote {line-height:1.8}
-.timeline-log select {width:auto;margin:0;padding:6px;font-size:13px}
+.timeline-log select {width:auto;max-width:100%;margin:0;padding:6px;font-size:13px}
 .timeline-log ol {list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .timeline-log li {justify-content:space-between;font-size:13px}
 .timeline-log li p {width:100%}

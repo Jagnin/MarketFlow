@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
 test('账号中心按产品分别记录数据、比较平台表现、更正与归档', async ({ page, baseURL }, info) => {
+  await startWithLightTheme(page)
   const external: string[] = []
   await page.route('**/*', route => {
     const url = new URL(route.request().url())

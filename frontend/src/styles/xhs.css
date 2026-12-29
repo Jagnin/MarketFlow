@@ -3,13 +3,13 @@
 }
 .xhs-launch,.xhs-record {
   padding:14px 16px;background:var(--tint);border:1px solid var(--accent-edge);
-  border-radius:10px;text-align:left;color:var(--green);gap:14px
+  border-radius:var(--panel-radius);text-align:left;color:var(--accent);gap:14px
 }
-.xhs-launch:hover {background:var(--mint)}
+.xhs-launch:enabled:hover {background:var(--accent-bg);border-color:var(--accent)}
 .xhs-launch>svg:first-child {width:24px;height:24px}
 .xhs-launch>svg:last-child,.xhs-record a,.xhs-byline .pub-approved,.xhs-field button {margin-left:auto}
 .xhs-launch small,.xhs-record small {display:block;margin-top:3px}
-.xhs-record {flex-wrap:wrap}
+.xhs-record {flex-wrap:wrap;color:var(--copy);background:var(--inset);border-color:var(--edge)}
 .xhs-record div {flex:1;min-width:min(100%,220px)}
 .xhs-record a,.xhs-studio a {text-decoration:none}
 dialog:has(.xhs-studio) {width:min(94vw,760px);max-height:93dvh}
@@ -24,15 +24,15 @@ dialog:has(.xhs-link) {width:min(94vw,550px)}
 .xhs-art .pub-cover:has(+.pub-filmstrip) img {max-height:clamp(220px,37dvh,335px)}
 .xhs-details {margin-top:10px;justify-content:space-between;flex-wrap:wrap}
 .xhs-art>.xhs-missing {margin:0;justify-content:center;flex-direction:column;min-height:160px;height:100%;
-  color:var(--muted);background:var(--subtle);border-radius:10px;border:1px dashed var(--edge)}
+  color:var(--muted);background:var(--inset);border-radius:var(--panel-radius);border:1px dashed var(--edge)}
 .xhs-text {display:grid;gap:14px;align-content:start;min-width:0}
 .xhs-text>div+div {border-top:1px solid var(--rule);padding-top:12px}
 .xhs-title,.xhs-body {white-space:pre-wrap;line-height:1.8;overflow:auto;max-height:5.4em}
 .xhs-title {font-weight:650;font-size:17px}
 .xhs-body {color:var(--copy);max-height:14.4em}
 .xhs-info,.xhs-check {align-items:flex-start;line-height:1.65;color:var(--copy)}
-.xhs-info {font-size:13px;background:var(--subtle);padding:11px 14px;border-radius:9px}
-.xhs-info svg {color:var(--green);margin-top:2px}
+.xhs-info {font-size:13px;background:var(--subtle);padding:11px 14px;border-radius:var(--control-radius)}
+.xhs-info svg {color:var(--accent);margin-top:2px}
 .xhs-studio .pub-actions .button:has(+.button+.button) {margin-right:auto}
 .xhs-link {display:grid;gap:7px;line-height:1.6;min-width:0}
 .xhs-link label {font-weight:600}

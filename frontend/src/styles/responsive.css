@@ -12,7 +12,7 @@
   .sidebar .brand {min-height:53px}
 }
 @media (max-width:1120px) {
-  .workspace {grid-template-columns:194px minmax(0,1fr)}
+  .workspace {--rail:194px}
   .sidebar {padding-inline:12px}
   .brand {font-size:18px;gap:8px}
   .panes {grid-template-columns:236px minmax(0,1fr);gap:14px}
@@ -23,7 +23,7 @@
   .history-row {gap:12px;padding-inline:18px}
 }
 @media (max-width:960px) {
-  .workspace {display:block}
+  .workspace {display:block;--rail:0px}
   .mobile {display:inline-flex}
   .sidebar {position:fixed;z-index:6;width:min(280px,90vw);inset:0 auto 0 0;visibility:hidden}
   .sidebar.is-open {visibility:visible}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig,
+  Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
   ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, Trees, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
@@ -19,6 +19,7 @@ import { LogCenter } from './features/logs/LogCenter'
 import { logLink } from './features/logs/api'
 import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
+import { useBackground } from './features/appearance/BackgroundPicker'
 
 const routes = {
   board: '', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
@@ -75,10 +76,8 @@ function Workspace({ initial }: { initial: Product[] }) {
   const drawing = useDrawing()
   const [modal, setModal] = useState<'create' | 'help' | null>(null)
   const [mobileNav, setMobileNav] = useState(false)
-  const [dark, setDark] = useState(() => {
-    const choice = localStorage.getItem('mf.theme')
-    return choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-  })
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  const background = useBackground()
   const missingProduct = typeof view === 'number' && !!reviewLink()?.[1] && !products.some(p => p.id === selected)
   const current = products.find(p => p.id === selected) ?? (missingProduct ? undefined : products[0])
   const tasks = useJobs(current?.id, view === 'jobs')
@@ -151,11 +150,12 @@ function Workspace({ initial }: { initial: Product[] }) {
     setModal('create')
   }
 
-  return <div className="workspace" onKeyDown={e => { if (e.key === 'Escape') setMobileNav(false) }}>
+  return <div className="workspace" data-background={background.name} onKeyDown={e => { if (e.key === 'Escape') setMobileNav(false) }}>
+    {background.layer}
     {mobileNav && <button className="veil" aria-label="关闭导航" onClick={() => setMobileNav(false)} />}
     <aside className={'sidebar' + (mobileNav ? ' is-open' : '')}>
       <div className="brand">
-        <img src="/mark.svg" alt="" width="33" height="33" />MarketFlow
+        <img src="/mark.svg" alt="" width="34" height="34" /><span>Market<span>Flow</span></span>
         <button className="icon mobile" onClick={() => setMobileNav(false)} aria-label="收起导航"><X /></button>
       </div>
       <nav aria-label="工作区">
@@ -217,6 +217,8 @@ function Workspace({ initial }: { initial: Product[] }) {
             #{drawing.id} {drawing.state === 'drawing' ? '绘图中' : drawing.state === 'ready' ? '配图已生成' : '绘图失败'}
           </button> :
           <span className="local"><HardDrive />本机工作区</span>}
+        <button className="wall-trigger" aria-label="更换背景" aria-haspopup="dialog" title="更换背景"
+          disabled={!background.loaded} onClick={background.open}><Wallpaper /><span>更换背景</span></button>
       </header>
       {view === 'settings' ? <Settings key={settingsVisit} guard={setEditing} /> : current ? <>
         {(view === 'board' || view === 'queue') && <Workbench key={view + current.id} product={current.id}
@@ -243,9 +245,11 @@ function Workspace({ initial }: { initial: Product[] }) {
           <button className="button primary" onClick={newProduct}><Plus />创建产品</button>
         </section>}
     </main>
+    {background.picker}
     {modal === 'create' && <ProductForm close={() => setModal(null)} done={created} />}
     {modal === 'help' && <Dialog title="MarketFlow 使用指南" close={() => setModal(null)}>
       <ol className="guide">
+        <li>点击右上角「更换背景」预览内置背景或选择本机图片。左下角可切换深浅模式。外观仅保存在当前浏览器。</li>
         <li>从左侧切换产品。点击「我的产品」旁的加号可新建独立资料库。</li>
         <li>选择「导入资料」，上传不超过 1 MiB 的 UTF-8 Markdown 文件，按需填写来源。</li>
         <li>修订已有资料时选择「添加版本」。在版本菜单中切换快照，或从「版本记录」打开历史原文。</li>

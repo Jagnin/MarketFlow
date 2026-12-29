@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 import { join } from 'node:path'
 import { readFile, writeFile } from 'node:fs/promises'
 import { button, headers, setup, title } from './publishingFixture'
@@ -134,6 +135,7 @@ test('旧版底图智能编排，逐页校正，品牌默认与稿件快照独�
 })
 
 test('产品之间隔离品牌设置，新方案可切换版式与隐藏名称', async ({ page }, info) => {
+  await startWithLightTheme(page)
   const a = await setup(page, '松页笔记 · 设置 ' + info.repeatEachIndex)
   const b = await setup(page, '晴格清单 · 设置 ' + info.repeatEachIndex)
   const click = (name: string) => button(page,name).click()

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 import { readFile } from 'node:fs/promises'
 import { approveWithCover, body, button, headers, setup, title } from './publishingFixture'
 
@@ -15,6 +16,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 })
 
 test('小红书助手仅在本地交接图文，手动登记的链接和数据可撤销', async ({ page, baseURL }, info) => {
+  await startWithLightTheme(page)
   const errors: string[] = []
   const registrations: string[] = []
   page.on('pageerror', err => errors.push(err.message))

@@ -3,15 +3,16 @@
 .jobs .page-heading .button {flex:none}
 .jobs .segmented {font-variant-numeric:tabular-nums}
 .jobs .error,.job-notice {margin-bottom:14px}
-.job-notice {display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:9px;background:var(--mint);color:var(--green);padding:6px 12px}
+.job-notice {display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:var(--control-radius);background:var(--accent-bg);color:var(--accent);padding:6px 12px}
 .job-row {
-  --job-color:var(--green);--job-bg:var(--mint);
+  --job-color:var(--muted);--job-bg:var(--subtle);
   display:grid;grid-template-columns:minmax(238px,1fr) minmax(0,1.4fr) 206px;
   align-items:center;gap:12px 24px;padding:20px 22px;
 }
 .job-row+.job-row {border-top:1px solid var(--rule)}
-.job-row[data-status=running] {--job-color:light-dark(#2861a2,#9dcaff);--job-bg:light-dark(#e8f1ff,#193751)}
-.job-row:is([data-status=queued],[data-status=cancelled]) {--job-color:var(--muted);--job-bg:var(--subtle)}
+.job-row:hover,.job-row:focus-within {background:var(--subtle)}
+.job-row[data-status=running] {--job-color:var(--accent);--job-bg:var(--accent-bg)}
+.job-row[data-status=succeeded] {--job-color:var(--success);--job-bg:var(--success-bg)}
 .job-row:is([data-status=cancelling],[data-status=partial]) {--job-color:var(--amber);--job-bg:var(--amber-bg)}
 .job-row:is([data-status=interrupted],[data-status=failed]) {--job-color:var(--danger);--job-bg:var(--danger-bg)}
 .job-title,.job-name,.job-actions,.job-drafts,.job-progress>div {display:flex;align-items:center;gap:8px}
@@ -33,13 +34,13 @@
 .job-actions,.job-drafts {flex-wrap:wrap}
 .job-actions {justify-content:flex-end}
 .job-drafts {grid-column:1/-1;gap:4px 14px;padding-left:53px}
-.job-drafts button {font-size:13px;color:var(--green);padding:4px 0;font-weight:550}
+.job-drafts button {font-size:13px;color:var(--accent);padding:4px 0;font-weight:550}
 .job-drafts button:hover {text-decoration:underline;text-underline-offset:3px}
-.job-help {margin-top:16px}
+.job-help {margin-top:16px;color:var(--copy)}
 .job-confirm {display:grid;gap:14px}
 .job-log {padding:0;list-style:none;margin:14px 0 0}
 .job-log li {padding:12px 0 12px 15px;border-left:2px solid var(--edge)}
-.job-log li:first-child {border-color:var(--button);background:var(--tint)}
+.job-log li:first-child {border-color:var(--accent);background:var(--tint)}
 .job-log time {color:var(--muted)}
 .job-log p {margin-top:3px;white-space:pre-wrap}
 .job-image {display:block;margin:14px auto 0;max-width:100%;max-height:62dvh;border-radius:8px}

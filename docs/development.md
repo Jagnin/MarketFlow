@@ -218,3 +218,12 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 4. [请求适配器](../backend/app/providers/client.py)发送单次非流式请求，禁止跟随重定向和自动切换供应商。本地模型不带云端密钥。云端费率在程序中按每百万 token 多少分钱记录。每次调用的估算金额向上取整到微元。写稿和策划共用预算，模型切换不重算旧账。
 
 本轮在 Windows 本机运行 `py -3.15 check.py`，257 个后端测试和 45 个浏览器测试通过。离线验证入口包括[供应商接口](../backend/tests/test_providers.py)、[地址、凭据与费用边界](../backend/tests/test_provider_limits.py)、[本机 HTTP 适配器](../backend/tests/test_provider_demo.py)、[设置页操作](../frontend/e2e/providers.spec.ts)和[写稿与策划确认](../frontend/e2e/provider-workflow.spec.ts)。测试使用临时配置和模拟响应，不验证真实账户、可用模型或实际账单。
+
+## Phase 6.6 工作区外观和可更换背景
+
+首次打开默认使用深色模式。浏览器已有的 `mf.theme` 偏好优先，侧栏底部可切换。右上角「更换背景」在窄屏显示为图片图标。四种内置背景由 [CSS](../frontend/src/styles/background.css) 绘制，不依赖网络。
+
+1. [背景选择器](../frontend/src/features/appearance/BackgroundPicker.tsx) 分开保存当前设置和预览状态。拖动浓度滑块能立即预览，设为 0% 可隐藏背景。取消、关闭和 Esc 都会放弃预览。保存失败时保留预览并提示重试。
+2. [图片处理与存储](../frontend/src/features/appearance/background.ts) 在浏览器内解码 JPG、PNG、WebP，单个文件上限 10 MiB。长边超过 2560 像素时等比例缩小，以静态 WebP 保存。只保留一张自选图片，切换预设仍可选回。移除图片或恢复默认后，需要点「保存背景」才会清除已存副本。
+3. 背景与浓度写入浏览器的 IndexedDB。同一浏览器配置、同一站点和端口下的产品共用外观。更换浏览器、端口或清除站点数据后需重新设置。图片不进入后端、SQLite 备份、模型请求或稿件导出。
+4. [外观测试](../frontend/e2e/theme.spec.ts) 在临时工作区检验窄屏交互、背景持久化、取消回滚、无效文件、存储故障和网络请求。运行方法见上方「自动化测试」。

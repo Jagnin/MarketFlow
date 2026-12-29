@@ -1,0 +1,70 @@
+/* The same surfaces render at full size and in the picker. */
+[data-surface=ocean] {
+  background:
+    radial-gradient(ellipse 50% 85% at 91% -12%,light-dark(#62bffc80,#2195df61),transparent 79%),
+    linear-gradient(126deg,transparent 40%,light-dark(#79bbec26,#1478bf12) 40%,transparent 66%),
+    linear-gradient(143deg,light-dark(#aed9fa,#143459),light-dark(#e6f2ff,#101c2a) 63%,light-dark(#d3e7fd,#0e1928));
+}
+[data-surface=aurora] {
+  background:
+    radial-gradient(ellipse 58% 80% at 75% -18%,light-dark(#45d8afbf,#1cc89683),transparent 86%),
+    radial-gradient(ellipse 70% 72% at 8% 2%,light-dark(#94bff5,#194788),transparent),
+    linear-gradient(148deg,light-dark(#c4f5ed,#123348),light-dark(#def8f6,#0d202b) 65%,light-dark(#94e8db,#113c3c));
+}
+[data-surface=nebula] {
+  background:
+    radial-gradient(ellipse 62% 74% at 90% -19%,light-dark(#ffb3d8,#c545965e),transparent),
+    radial-gradient(ellipse 77% 90% at 37% -15%,light-dark(#b9a9ff,#774cee87),transparent),
+    linear-gradient(126deg,light-dark(#c6dcfc,#1c2850),light-dark(#f9edff,#181627) 60%,light-dark(#e6d7ff,#29203e));
+}
+[data-surface=graphite] {background:light-dark(#dadee6,#181c23)}
+.workspace {isolation:isolate}
+.wallpaper {position:fixed;inset:0 0 0 var(--rail);pointer-events:none;z-index:-1;overflow:hidden}
+.wallpaper img {width:100%;height:100%;object-fit:cover}
+.wallpaper[data-surface=custom]::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(105deg,light-dark(#f2f7ffdf,#081422db),light-dark(#f2f7ffb8,#081422b0));
+}
+.wall-trigger,.wall-reset,.photo-pick,.photo-row,.photo-row button,.wall-strength {display:flex;align-items:center;gap:8px}
+.wall-trigger {
+  flex:none;color:var(--copy);border-radius:var(--control-radius);padding:7px 10px;
+  border:1px solid var(--edge);background:var(--paper);font-size:13px;
+}
+.wall-trigger:hover,.photo-pick:hover {color:var(--accent);border-color:var(--accent-edge);background:var(--accent-bg)}
+.topbar .wall-trigger svg {width:17px;height:17px}
+dialog:has(.wall-editor) {
+  width:min(418px,94vw);margin:0;inset:74px 2.5vw auto auto;max-height:calc(100dvh - 92px);
+  border:1px solid var(--edge);box-shadow:0 18px 72px #03081552;
+}
+dialog:has(.wall-editor)::backdrop {background:#040d1b26;backdrop-filter:none}
+.wall-editor {display:grid;gap:19px;margin-bottom:20px}
+.wall-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.wall-options button {display:grid;gap:8px;color:var(--copy);font-size:13px}
+.wall-options span,.photo-row img {border-radius:6px;outline:1px solid var(--edge);outline-offset:2px}
+.wall-options span {display:flex;justify-content:flex-end;align-items:flex-start;padding:5px;aspect-ratio:1.35}
+.wall-options span svg {color:white;background:#096ec9;border-radius:50%;padding:3px;stroke-width:3px;width:20px;height:20px}
+.wall-options button[aria-pressed=true],.photo-row button[aria-pressed=true],.wall-reset:hover {color:var(--accent)}
+.wall-options button:is(:hover,[aria-pressed=true]) span,.photo-row button[aria-pressed=true] img {outline:2px solid var(--accent)}
+.photo-pick {justify-content:center;flex-wrap:wrap;background:var(--inset);border:1px dashed var(--accent-edge);border-radius:7px;padding:14px;gap:6px;color:var(--accent)}
+.photo-pick small {width:100%;font-size:12px}
+.photo-row button:first-child {margin-right:auto;gap:12px}
+.photo-row img {width:72px;height:48px;object-fit:cover}
+.wall-strength {gap:12px;font-size:13px;white-space:nowrap}
+.wall-strength input[type=range] {flex:1;padding:0;cursor:pointer;accent-color:var(--action)}
+.wall-strength input[type=range]:disabled {cursor:wait}
+.wall-strength span {font-variant-numeric:tabular-nums;width:36px;text-align:right}
+.wall-editor p {font-size:12px;color:var(--muted);line-height:1.7}
+.wall-actions {border-top:1px solid var(--rule);padding-top:17px;margin-top:18px}
+.wall-reset {color:var(--copy);margin-right:auto;font-size:13px;gap:5px}
+.wall-reset svg {width:15px}
+@media (max-width:540px) {
+  .wall-trigger {border:0;background:none;padding:8px}
+  .wall-trigger span,.topbar span.local {display:none}
+  .topbar .wall-trigger {margin-left:auto}
+  .topbar button.local+.wall-trigger {margin-left:0}
+  .topbar .wall-trigger svg {width:20px;height:20px}
+  dialog:has(.wall-editor) {margin:auto auto 10px;inset:0;max-height:calc(100dvh - 20px)}
+  .wall-options {gap:10px}
+  .wall-actions .button {padding-inline:10px;font-size:13px}
+  .wall-actions {gap:6px}
+}

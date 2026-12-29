@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
@@ -99,6 +100,7 @@ test('无效上传给出清晰错误，取消后不留下资料', async ({ page 
 })
 
 test('明暗模式和窄屏导航', async ({ page }) => {
+  await startWithLightTheme(page)
   await page.goto('/#library')
   await button(page, '深色模式').click()
   await page.reload()

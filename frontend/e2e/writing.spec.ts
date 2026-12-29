@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startWithLightTheme } from './themeFixture'
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
@@ -114,6 +115,7 @@ test('模拟付费弹窗，取消不发请求，勾选确认后仅发送票据',
 })
 
 test('写稿页适配明暗与窄屏，选满后仍可取消', async ({ page }) => {
+  await startWithLightTheme(page)
   await page.goto('/')
   await button(page, '深色模式').click()
   await button(page, 'AI 写稿').click()
