@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { BookOpen, CalendarDays, ChevronDown, CodeXml, FileText, GitBranch, Plus, Tag } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronDown, CodeXml, FileText, GitBranch, PenLine, Plus, Tag } from 'lucide-react'
 import { api, dateText, fileSize, type Block, type DocumentInfo, type Version } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
 
@@ -18,9 +18,10 @@ type Props = {
   version: Version
   choose: (version: number) => void
   addVersion: () => void
+  write: () => void
 }
 
-export function Reader({ product, doc, version: v, choose, addVersion }: Props) {
+export function Reader({ product, doc, version: v, choose, addVersion, write }: Props) {
   const [raw, setRaw] = useState(false)
   const latest = doc.versions[0].number
   const load = useCallback((signal: AbortSignal) =>
@@ -62,6 +63,7 @@ export function Reader({ product, doc, version: v, choose, addVersion }: Props) 
         </article>}
       <footer className="reader-footer">
         <span>Markdown</span><span>{fileSize(v.size)}</span><span>{v.sections} 个小节</span>
+        <button className="button small write-from" onClick={write}><PenLine />用这版写稿</button>
       </footer>
     </div>}</AsyncView>
   </section>

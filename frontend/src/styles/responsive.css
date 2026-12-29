@@ -1,3 +1,10 @@
+@media(min-width:961px) and (max-height:840px) {
+  .sidebar {gap:17px;padding-bottom:10px}
+  .brand {min-height:60px}
+  .nav-item {padding-block:8px}
+  .products,.sidebar-foot {padding-top:10px}
+  .nav-label {margin-bottom:3px}
+}
 @media (max-width:1120px) {
   .workspace {grid-template-columns:194px minmax(0,1fr)}
   .sidebar {padding-inline:12px}

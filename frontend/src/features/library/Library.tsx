@@ -6,9 +6,14 @@ import { ImportForm } from './Forms'
 import { Reader } from './Reader'
 
 export type View = 'library' | 'history'
-type Props = { product: Product; view: View; navigate: (view: View) => void }
+type Props = {
+  product: Product
+  view: View
+  navigate: (view: View) => void
+  writeFrom: (source: Imported) => void
+}
 
-export function Library({ product, view, navigate }: Props) {
+export function Library({ product, view, navigate, writeFrom }: Props) {
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState<Imported>()
   const [dialog, setDialog] = useState<DocumentInfo | 'new'>()
@@ -94,6 +99,7 @@ export function Library({ product, view, navigate }: Props) {
             </section>
             {doc && version ? <Reader key={doc.id + '-' + version.number}
               product={product.id} doc={doc} version={version} choose={value => open(doc, value)}
+              write={() => writeFrom({ document_id: doc.id, number: version.number })}
               addVersion={() => setDialog(doc)} /> :
               <div className="panel empty"><Search /><p>换个关键词试试</p>
                 <button className="button" onClick={() => setQuery('')}>清空搜索</button></div>}

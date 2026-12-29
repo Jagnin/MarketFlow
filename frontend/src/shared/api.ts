@@ -14,7 +14,12 @@ export type Block = { kind: string; text: string; line: number }
 export type Snapshot = { markdown: string; blocks: Block[] }
 export type Imported = { document_id: number; number: number }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+// Point out possible caveats locally. Never add them to a paid prompt automatically.
+export function limitation(text: string) {
+  return /不支持|暂不|仅限|仅支持|不能|不提供|不允许|不得|不可用|上限|不适用/.test(text)
+}
+
+export async function responseFor(path: string, options: RequestInit = {}): Promise<Response> {
   const response = await fetch('/api/products' + path, {
     ...options,
     headers: { 'X-MarketFlow': '1', ...options.headers },
@@ -26,7 +31,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     const body = await response.json().catch(() => null)
     throw new Error(typeof body?.detail === 'string' ? body.detail : '请求失败，请刷新后重试。')
   }
-  return response.json()
+  return response
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  return (await responseFor(path, options)).json()
 }
 
 export const api = {

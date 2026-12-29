@@ -1,0 +1,63 @@
+.library-divider {margin-top:16px}
+.review-path,.siblings,.review h2,.timeline-log li,.review-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.review-path {color:var(--muted);font-size:13px}
+.review h1 {margin:14px 0 20px;font-size:24px}
+.siblings {margin-bottom:18px}
+.siblings button {border-radius:8px;border:1px solid var(--edge);padding:8px 11px;background:var(--paper);color:var(--copy);font-size:13px}
+.siblings button[aria-pressed=true] {color:var(--green);border-color:var(--accent-edge);background:var(--mint);font-weight:600}
+.review-columns {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.manuscript,.evidence,.reference-column,.timeline-log,.replace-source,.copy-fields,.old-copy {display:grid;align-content:start;gap:15px;min-width:0}
+.review .panel {padding:22px}
+.review h2 {font-size:17px}
+.review h2 svg {color:var(--green)}
+.review .manuscript {padding:26px}
+.copy-title {font-size:21px;margin-top:8px}
+.copy-body,.old-copy {line-height:1.9;white-space:pre-wrap;color:var(--copy)}
+.copy-body {min-height:190px;font-size:16px;margin:7px 0}
+.copy-fields {padding:0;margin:0;border:none}
+.copy-fields label,.review-cost label:not(.consent) {font-weight:550;font-size:13px}
+.review select,.review textarea,.review-cost textarea,.copy-fields input:not([hidden]) {
+  display:block;font:inherit;font-size:14px;font-weight:400;background:var(--paper);color:var(--ink);
+  padding:10px;border:1px solid var(--edge);border-radius:8px;width:100%;margin-top:6px;line-height:1.6
+}
+.review textarea,.review-cost textarea {resize:vertical;min-height:100px;line-height:1.85;font-size:15px}
+.review textarea:focus,.review-cost textarea:focus {outline:2px solid var(--focus)}
+.review-actions {justify-content:space-between;padding-top:17px;border-top:1px solid var(--edge);gap:15px}
+.review-actions>.desk-buttons {flex-wrap:wrap}
+.review-actions>p {width:100%}
+.review-actions .setup-link {font-size:13px}
+.success {padding:9px 12px;color:var(--green);background:var(--mint);border-radius:8px;font-size:13px}
+.review-source,.old-copy {font:14px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;white-space:pre-wrap;background:var(--subtle);padding:13px;border-radius:10px;max-height:390px;overflow:auto}
+.review-source {margin-top:10px}
+.evidence .source-change p {margin:6px 0}
+.evidence .source-change small {color:inherit;font-size:12px}
+.evidence summary {cursor:pointer;color:var(--green);font-size:13px}
+.evidence .quote {line-height:1.8}
+.timeline-log select {width:auto;margin:0;padding:6px;font-size:13px}
+.timeline-log ol {list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.timeline-log li {justify-content:space-between;font-size:13px}
+.timeline-log li p {width:100%}
+.timeline-log li strong {font-weight:500}
+.review .source-picker {display:flex}
+.replace-source>.button {justify-self:start}
+@media(max-width:1120px) {
+  .review .panel {padding:17px}
+  .review .manuscript {padding:19px}
+  .review-columns {gap:13px}
+}
+@media(max-width:800px) {
+  .review-columns {grid-template-columns:minmax(0,1fr)}
+  .copy-body {min-height:100px}
+}
+@media(max-width:540px) {
+  .review h1 {font-size:20px}
+  .review .panel {padding:14px}
+  .review-actions>.desk-buttons {gap:7px}
+  .review-actions .button {padding:8px 11px;font-size:13px}
+  .review .manuscript {padding:14px}
+  .timeline-log .writing-row {flex-wrap:wrap}
+}
+@media(pointer:coarse) {
+  .review textarea,.review-cost textarea,.copy-fields input:not([hidden]),.review select {font-size:16px}
+  .siblings button {min-height:44px}
+}

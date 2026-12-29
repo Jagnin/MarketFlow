@@ -1,0 +1,52 @@
+.brand-bar {padding:0 1px 12px;border-bottom:1px solid var(--rule)}
+.brand-summary,.brand-toggle,.brand-save,.brand-colors,.brand-colors button,.reuse-row {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.brand-summary {font-size:13px;gap:8px 14px}
+.brand-toggle {gap:6px;color:var(--green);font-size:14px;font-weight:600}
+.brand-toggle svg:last-child {width:15px}
+.brand-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.brand-status {margin-right:auto}
+.brand-summary strong {max-width:210px}
+.brand-options {display:grid;grid-template-columns:minmax(145px,1fr) minmax(128px,.62fr) auto;
+  gap:12px 16px;margin-top:10px;align-items:end}
+.brand-options label,.point-fields span {font-size:13px;font-weight:550;color:var(--copy)}
+.brand-colors {gap:5px}
+.brand-colors button {border:1px solid var(--edge);border-radius:8px;gap:7px;padding:7px 10px;font-size:13px}
+.brand-colors button[aria-pressed=true] {border-color:var(--green);background:var(--tint);font-weight:600}
+.brand-colors span {width:23px;height:23px;border-radius:50%;border:0 solid;border-bottom-width:5px;display:grid;place-items:center}
+.brand-colors svg {width:14px;height:14px;color:white;stroke-width:3px}
+.brand-save {grid-column:1/-1;gap:14px}
+.brand-save small {flex:1;min-width:min(260px,100%)}
+.plan-fields .variant-choice {margin:0;padding:5px 8px;width:auto;font-size:13px;color:var(--green);background:var(--tint)}
+.point-fields>div:last-child {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.point-fields small {font-size:12px}
+.plan-stage canvas:not([hidden]) {display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.sample-hint {text-align:center;padding:16px}
+.plan-stage {height:clamp(315px,48dvh,414px)}
+.plan-fields {gap:9px}
+.plan-fields textarea {min-height:0}
+.plan-fields label textarea[rows="4"] {height:94px}
+.design-note {display:grid;justify-items:start;gap:8px}
+.plan-studio {gap:12px}
+@media(min-width:981px) {
+  .plan-actions {position:sticky;bottom:-24px;padding:12px 0;background:var(--paper);z-index:1}
+  dialog:has(.plan-studio) {padding-bottom:12px}
+}
+@media(max-width:905px) {
+  .brand-options {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .brand-colors {grid-column:1/-1}
+  .brand-save small {flex-basis:100%}
+}
+@media(max-width:660px) {
+  .brand-summary {gap:6px 12px}
+  .brand-summary strong {max-width:150px}
+  .brand-options {gap:10px 6px}
+  .brand-colors {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .brand-colors button {padding:6px 1px;gap:4px;justify-content:center;font-size:12px}
+  .brand-colors span {width:18px;height:18px;border-bottom-width:4px}
+  .brand-save {gap:8px 12px}
+  .brand-save .button.small {padding-inline:7px}
+  .point-fields>div:last-child {grid-template-columns:1fr;gap:1px}
+  .plan-stage {height:330px}
+}

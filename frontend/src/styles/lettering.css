@@ -1,0 +1,38 @@
+.caption-text {font-size:14px;overflow-wrap:anywhere;color:var(--copy);line-height:1.65}
+dialog:has(.letter-editor) {width:min(96vw,970px)}
+.letter-editor,.letter-controls,.letter-preview {display:grid;gap:12px;min-width:0}
+.letter-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,38%);gap:24px}
+.letter-preview {align-content:start;gap:7px}
+.letter-stage {background:var(--subtle);border:1px solid var(--rule);border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:240px;overflow:hidden}
+.letter-frame {position:relative;max-width:100%;min-width:0}
+.letter-frame canvas {display:block;max-height:60vh;max-width:100%;width:auto;height:auto}
+.letter-frame .selecting {touch-action:none;cursor:crosshair}
+.letter-box {position:absolute;background:#34d3a737;box-shadow:inset 0 0 0 2px #068469,0 0 0 1px white;pointer-events:none}
+.letter-controls {padding:0;border:0;margin:0;align-content:start;gap:11px;font-size:14px}
+.letter-controls textarea {resize:vertical;width:100%;background:var(--paper);border:1px solid var(--edge);border-radius:9px;color:var(--ink);padding:9px 12px;font:inherit;font-size:16px;line-height:1.6;outline-color:var(--focus)}
+.letter-controls textarea+.writing-row {margin-top:-6px}
+.letter-themes,.letter-positions,.letter-tabs,.letter-scan strong,.letter-height {display:flex;align-items:center;gap:6px}
+.letter-themes button,.letter-positions button,.letter-tabs button {flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:4px;min-width:26px;padding:7px 3px;border-radius:7px;font-size:13px;line-height:1.5;border:1px solid var(--edge);color:var(--copy)}
+.letter-themes {gap:10px;padding:3px}
+.letter-themes button {font-size:15px;font-weight:600;padding:10px 2px;border:0}
+.letter-themes button[aria-pressed=true] {outline:2px solid var(--green);outline-offset:2px}
+.letter-positions button[aria-pressed=true],.letter-tabs button[aria-pressed=true],.letter-controls button:not([style]):hover {background:var(--mint);border-color:var(--accent-edge);color:var(--green)}
+.letter-tabs button {padding:5px;min-height:30px;min-width:30px}
+.letter-editor svg {width:16px;height:16px}
+.letter-height {font-size:13px;white-space:nowrap;gap:14px}
+.letter-height input[type=range] {padding:0;min-width:0;margin:0;accent-color:var(--button);cursor:pointer}
+.letter-scan {display:grid;gap:6px;padding:12px;border-radius:10px;background:var(--subtle);font-size:13px;min-width:0}
+.letter-scan svg {color:var(--green)}
+.letter-scan .letter-warning {color:var(--amber)}
+.letter-scan div {max-height:78px;overflow:auto;display:grid;justify-items:start;gap:5px}
+.letter-editor .setup-link {font-size:13px;overflow-wrap:anywhere;text-align:left}
+.letter-editor .form-actions {margin-top:0}
+@media(max-width:760px){
+  .letter-layout {grid-template-columns:minmax(0,1fr);gap:14px}
+  .letter-frame canvas {max-height:36vh}
+  .letter-stage {min-height:130px}
+  .letter-positions {gap:3px}
+  .letter-positions button {font-size:12px}
+  .letter-editor .writing-row {gap:6px;flex-wrap:wrap}
+  .letter-controls {gap:9px}
+}

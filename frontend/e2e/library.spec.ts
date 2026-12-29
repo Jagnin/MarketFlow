@@ -11,7 +11,7 @@ async function selectFile(page: Page, name: string, data: string | Buffer) {
 }
 
 test('同名文件按产品隔离，历史版本和搜索可用', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#library')
   const article = page.getByRole('article')
   await expect(article).toContainText('Markdown 或纯文本')
   await page.getByLabel('资料版本').selectOption('1')
@@ -46,7 +46,7 @@ test('创建、上传、重复阻止、添加版本和回读，不触发远程�
     external.push(url)
     return route.abort()
   })
-  await page.goto('/')
+  await page.goto('/#library')
   await button(page, '新建产品').click()
   await page.getByLabel('产品名称').fill('白鹭手册')
   await button(page, '创建产品').click()
@@ -81,7 +81,7 @@ test('创建、上传、重复阻止、添加版本和回读，不触发远程�
 })
 
 test('无效上传给出清晰错误，取消后不留下资料', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#library')
   await expect(page.locator('.file-row')).toHaveCount(3)
   await button(page, '导入资料').click()
   await selectFile(page, 'empty.md', '')
@@ -99,7 +99,7 @@ test('无效上传给出清晰错误，取消后不留下资料', async ({ page 
 })
 
 test('明暗模式和窄屏导航', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#library')
   await button(page, '深色模式').click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

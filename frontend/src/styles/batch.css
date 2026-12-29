@@ -1,0 +1,48 @@
+dialog:has(.batch-studio) {width:min(94vw,910px);max-height:94dvh}
+.batch-studio,.batch-controls,.batch-preview,.batch-prompts {display:grid;min-width:0;gap:12px}
+.batch-studio {grid-template-columns:minmax(0,1fr);gap:16px}
+.batch-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.batch-controls {align-content:start}
+.batch-controls .dropzone {min-height:192px;justify-content:center;cursor:pointer}
+.batch-controls .dropzone:disabled {cursor:not-allowed}
+.batch-options {display:grid;grid-template-columns:1fr 2.1fr;gap:10px}
+.batch-options label,.batch-prompts label {font-size:13px;font-weight:550;min-width:0}
+.batch-options select {margin-top:5px}
+.batch-prompts {position:relative;max-height:clamp(230px,38dvh,360px);overflow:auto;gap:10px;padding:1px 4px}
+.batch-prompts label {display:grid;gap:5px}
+.batch-prompts label[data-current=true] strong {color:var(--green)}
+.batch-prompts label[data-current=true] textarea {border-color:var(--accent-edge)}
+.batch-prompts textarea {font-size:14px;line-height:1.55;min-height:92px;padding:8px 10px;font-weight:400;margin-top:0;min-width:0}
+.batch-preview {grid-template-columns:minmax(0,1fr);align-content:start}
+.batch-pager,.batch-stage,.batch-stage>div,.batch-strip,.batch-actions {display:flex;align-items:center;gap:8px}
+.batch-pager small {font-variant-numeric:tabular-nums}
+.batch-stage {height:clamp(260px,43dvh,415px);justify-content:center;background:var(--subtle);
+  border:1px solid var(--edge);border-radius:12px;overflow:hidden;color:var(--muted)}
+.batch-stage>div {flex-direction:column;text-align:center;padding:12px}
+.batch-stage svg {width:30px;height:30px;color:var(--green)}
+.batch-stage img,.batch-strip img {display:block;width:100%;height:100%;object-fit:contain}
+.batch-strip {gap:5px;flex-wrap:wrap}
+.batch-strip button {width:clamp(36px,calc((100% - 40px) / 9),54px);aspect-ratio:1;overflow:hidden;
+  border:1px solid var(--edge);background:var(--subtle);color:var(--muted);border-radius:8px;font-size:13px}
+.batch-strip button[aria-pressed=true] {background:var(--mint);color:var(--green);border:2px solid var(--green)}
+.batch-strip img {object-fit:cover}
+.batch-actions {border-top:1px solid var(--rule);padding-top:14px;justify-content:flex-end;flex-wrap:wrap}
+.batch-actions small {flex:1;min-width:min(230px,100%);margin-right:auto}
+@media(max-width:735px) {
+  dialog:has(.batch-studio) {padding:15px}
+  .batch-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+  .batch-options {grid-template-columns:1fr 2.3fr}
+  .batch-controls .dropzone {min-height:120px;padding:14px}
+  .batch-prompts {max-height:210px}
+  .batch-prompts textarea {font-size:16px}
+  .batch-preview {gap:8px}
+  .batch-stage {height:clamp(150px,26dvh,260px)}
+  .batch-actions small {flex-basis:100%}
+  .batch-actions .button {font-size:13px;padding:10px}
+}
+@media(max-width:410px) {
+  .batch-options {grid-template-columns:minmax(0,1fr)}
+  .batch-options label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px}
+  .batch-options select {margin:0}
+  .batch-studio .segmented {max-width:100%;flex-wrap:wrap}
+}

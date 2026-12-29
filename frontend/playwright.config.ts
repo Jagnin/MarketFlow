@@ -19,6 +19,9 @@ export default defineConfig({
     env: {
       MARKETFLOW_DATA_DIR: join(tmpdir(), 'marketflow-e2e-' + randomUUID()),
       MARKETFLOW_DEMO: 'true',
+      MARKETFLOW_GENERATOR: 'mock',
+      MARKETFLOW_LOCAL_ART: 'off',
+      DEEPSEEK_API_KEY: '',
     },
   },
 })

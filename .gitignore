@@ -23,6 +23,10 @@ storageState.json
 
 # Operational files and local exports. Use examples/ for fictional fixtures.
 /var/
+# Keep locally installed model weights out of history even outside var.
+*.gguf
+*.safetensors
+*.ckpt
 /data/
 private/
 uploads/
