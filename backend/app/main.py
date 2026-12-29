@@ -12,6 +12,7 @@ from . import __version__
 from .accounts.api import router as accounts_router
 from .assets.api import router as images_router
 from .assets.templates import router as templates_router
+from .calendar.api import router as calendar_router
 from .config import DIST, Settings
 from .dashboard.api import router as dashboard_router
 from .db import Database
@@ -80,6 +81,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not size.isdecimal() or "transfer-encoding" in headers:
                 return error(411, "请使用带文件长度的请求。")
             path = request.url.path.rstrip("/")
+            if "/calendar" in path and (len(size) > 5 or int(size) > 8192):
+                return error(413, "排期请求过大，请缩短选题与备注。")
             if "/prompts" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "提示词请求过大，请缩短内容。")
             if path.startswith("/api/settings") and (len(size) > 5 or int(size) > 4096):
@@ -128,6 +131,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查产品与任务编号。")
+        if "/calendar" in request.url.path:
+            return error(
+                422,
+                "请核对产品、稿件版本、时间和确认信息。计划日期限 2000 至 2099 年，选题限 1 至 120 字，备注最多 300 字。",
+            )
         if "/prompts" in request.url.path:
             return error(
                 422,
@@ -182,6 +190,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(IntegrityError)
     async def conflict(_request: Request, _exc: IntegrityError):
+        if "/calendar" in _request.url.path:
+            return error(409, "排期已变化，请刷新日历并核对。")
         if "/prompts" in _request.url.path:
             return error(409, "提示词已变化，请刷新后核对。")
         if "/publishing" in _request.url.path:
@@ -223,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(backups_router)
     app.include_router(jobs_router)
     app.include_router(dashboard_router)
+    app.include_router(calendar_router)
     app.include_router(templates_router)
     app.include_router(images_router)
     app.include_router(prompts_router)

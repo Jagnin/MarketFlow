@@ -1,6 +1,7 @@
 import { imageText } from './brand'
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Check, Copy as CopyIcon, Download, FilePenLine, ImageDown, PenLine, Send } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, Copy as CopyIcon, Download, FilePenLine, ImageDown, PenLine, Send } from 'lucide-react'
+import type { Focus } from '../calendar/api'
 import { AsyncView } from '../../shared/AsyncView'
 import { Dialog } from '../../shared/Dialog'
 import { modelLabel } from '../providers/labels'
@@ -19,6 +20,7 @@ type Props = {
   back: () => void
   open: (id: number) => void
   publish: (key: string) => void
+  schedule: (target: Focus) => void
   rewrite: (source: Seed) => void
   guard: (value: boolean) => void
 }
@@ -29,7 +31,7 @@ export function ReviewPage(props: Props) {
   return <AsyncView load={load}>{data => <Editor {...props} initial={data} />}</AsyncView>
 }
 
-function Editor({ initial, product, back, open, publish, rewrite, guard }: Props & { initial: Manuscript }) {
+function Editor({ initial, product, back, open, publish, schedule, rewrite, guard }: Props & { initial: Manuscript }) {
   const [{ card, history, related }, setData] = useState(initial)
   const item = history[0]
   const [edit, setEdit] = useState<Copy>()
@@ -104,6 +106,8 @@ function Editor({ initial, product, back, open, publish, rewrite, guard }: Props
       <button className="button small" aria-label="返回审核中心" onClick={back}><ArrowLeft />审核中心</button>
       <span>选题 #{card.topic_id} · 稿件 #{card.id} · v{card.revision}</span>
       <span className={'badge ' + card.status}>{statusNames[card.status]}</span>
+      {!editing && <button className="button small" disabled={busy}
+        onClick={() => schedule({ run: card.id, revision: card.revision })}><CalendarDays />稿件排期</button>}
     </div>
     <h1>{card.topic}</h1>
     {related.length > 1 && <div className="siblings" aria-label="同题稿件">

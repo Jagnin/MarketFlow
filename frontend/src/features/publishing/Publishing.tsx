@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ClipboardCheck, Inbox, RefreshCw, ShieldCheck, UsersRound, X } from 'lucide-react'
 import { AsyncView } from '../../shared/AsyncView'
+import type { Focus } from '../calendar/api'
 import { Channel } from '../review/Workbench'
 import { keyOf, publishing, type Item, type Overview } from './api'
 import { Publication, Thumbnail } from './Publication'
@@ -9,6 +10,7 @@ type Tab = 'queue' | 'records'
 type Props = {
   product: number
   initialItem?: string
+  schedule: (target: Focus) => void
   open: (id: number) => void
   review: () => void
   accounts: () => void
@@ -28,7 +30,7 @@ export function Publishing(props: Props) {
   </div>
 }
 
-function Center({ initial, initialItem, defaultTab, product, open, review, accounts, guard, reload }: Props & {
+function Center({ initial, initialItem, defaultTab, product, open, review, accounts, guard, reload, schedule }: Props & {
   initial: Overview
   defaultTab: Tab
   reload: (tab: Tab, id?: string) => void
@@ -121,6 +123,7 @@ function Center({ initial, initialItem, defaultTab, product, open, review, accou
         {error && <p className="error" role="alert">{error}</p>}
         <Publication key={tab + keyOf(item) + '-' + item.record?.version} product={product} item={item}
           open={open} destinations={data.accounts} setDirty={setDirty} busy={busy} change={change}
+          schedule={() => schedule({ run: item.id, revision: item.revision })}
           added={updated => { set({ ...data, accounts: updated }); notify('已添加本机账号。') }} />
       </section>
     </div>}

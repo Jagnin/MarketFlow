@@ -256,3 +256,13 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 3. [写稿](../backend/app/writing/service.py)把写作和对应平台的偏好放进用户数据，[策划](../backend/app/planning/service.py)只加图文策划偏好。系统约束保持在服务端。估算和调用使用同一份消息。确认、队列执行和逐份发出前核对版本，批次中途变化时保留已完成结果并结算剩余预留。
 4. 每份 AI 写稿记录只增加两个版本号。编号 0 表示内置，空值表示旧记录或模板。初稿对比从写稿时的目标平台与产品历史找回自定义文字，不追溯旧程序的系统消息。策划建议按原有临时预览规则处理。
 5. 回归测试覆盖[存储与迁移](../backend/tests/test_prompt_versions.py)、[写稿与预算](../backend/tests/test_prompt_writing.py)、[策划兼容性](../backend/tests/test_prompt_planning.py)、[编辑和冲突处理](../frontend/e2e/prompts.spec.ts)与[初稿对比](../frontend/e2e/prompt-comparison.spec.ts)。
+
+## Phase 6.9 统一内容日历与排期
+
+先按[日历指南](calendar.md)做一次模拟发布，再撤销。两次操作中，排期表里的计划时间始终未变。页面根据发布记录是否有效，选择要显示的日期。
+
+1. [0017 迁移](../backend/migrations/versions/0017_calendar.py)新增排期表。独立选题保存主题、平台与稿型，关联稿件只引用不可变版本。数据库约束保证二者互斥。取消标记解除唯一性限制，同时保留取消历史。
+2. 在 `/api/products/{product_id}/calendar` 下，GET 读取当前产品，POST 新建计划，PUT `/{plan_id}` 修改，POST `/{plan_id}/cancel` 确认取消。[写入服务](../backend/app/calendar/service.py)先取得 SQLite 写锁，再核对排期版本和目标。关联稿件还需核对稿件版号和审核事件。已经有发布记录的计划不能直接改动。
+3. [读取逻辑](../backend/app/calendar/read.py)在同一数据库快照中取独立选题、最新稿件、仍有关联的旧版和有效发布记录。只读取必要字段，排期没有单独维护一份审核状态。新增产品或新建稿件不需要提前创建日历记录。
+4. [前端日期计算](../frontend/src/features/calendar/entries.ts)按北京时间归类，使用纯日期计算月份和星期。已登记的排期只计入登记日，未登记的排期仍显示在计划日。打开页面时定期更新逾期标记，无后台发布任务。
+5. 回归入口包括[接口与迁移](../backend/tests/test_calendar.py)和[日历浏览器流程](../frontend/e2e/calendar.spec.ts)。测试以临时工作区、虚构资料和模拟发布记录验证跨产品、版本变更、重复操作、闰年、时区和移动端布局。

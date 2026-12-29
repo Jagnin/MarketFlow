@@ -1,0 +1,44 @@
+dialog:has(.calendar-editor) {width:min(94vw,516px);max-height:94dvh}
+.calendar-editor,.calendar-cancel,.calendar-fields {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0
+}
+.calendar-editor .segmented button {flex:1;justify-content:center;gap:7px;padding:8px}
+.calendar-editor .segmented svg {width:16px;height:16px}
+.calendar-editor label {display:block;font-size:13px;min-width:0;color:var(--copy)}
+.calendar-editor label small {float:right;font-size:12px}
+.calendar-editor :is(input:not([hidden]),select,textarea) {
+  display:block;width:100%;min-width:0;font:inherit;font-weight:400;font-size:14px;color:var(--ink);
+  background:var(--inset);border:1px solid var(--edge);border-radius:var(--control-radius);
+  margin-top:6px;padding:9px 10px
+}
+.calendar-editor select {text-overflow:ellipsis}
+.calendar-editor textarea {resize:vertical;min-height:66px}
+.calendar-editor textarea::placeholder {color:var(--muted)}
+.calendar-editor .form-hint {margin-top:-5px}
+.calendar-fields {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.calendar-original,.calendar-warning {
+  padding:10px 12px;font-size:13px;line-height:1.65;border-radius:var(--control-radius);
+  overflow-wrap:anywhere;background:var(--subtle);color:var(--copy)
+}
+.calendar-original strong {color:var(--ink)}
+.calendar-warning {display:flex;gap:8px;color:var(--amber);background:var(--amber-bg)}
+.calendar-warning svg {margin-top:2px;width:16px;height:16px}
+.calendar-remove {display:flex;align-items:center;gap:6px;padding:7px 0;color:var(--danger);margin-right:auto}
+.calendar-remove:hover {text-decoration:underline}
+.calendar-remove svg {width:16px;height:16px}
+.calendar-cancel .button.calendar-danger {color:var(--danger);background:var(--danger-bg)}
+.calendar-cancel .button.calendar-danger:enabled:hover {border-color:var(--danger)}
+.calendar-editor .form-actions,.calendar-cancel .form-actions {flex-wrap:wrap}
+@media(max-width:460px) {
+  .calendar-editor,.calendar-fields {gap:10px}
+  .calendar-editor .form-actions,.calendar-cancel .form-actions {font-size:13px;gap:8px}
+  .calendar-editor .button,.calendar-cancel .button {padding-inline:11px}
+}
+@media(max-width:380px) {
+  .calendar-editor .calendar-fields:has(input) {grid-template-columns:minmax(0,1fr)}
+  .calendar-remove svg {display:none}
+}
+@media(pointer:coarse) {
+  .calendar-editor :is(input:not([hidden]),select,textarea) {font-size:16px}
+  .calendar-remove {min-height:44px}
+}

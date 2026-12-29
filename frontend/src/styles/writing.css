@@ -1,5 +1,6 @@
 .write-from {margin-left:auto}
 .writer {max-width:1360px;overflow-wrap:anywhere}
+.writer .calendar-origin {padding:12px 16px;background:var(--tint);margin-bottom:16px;border:1px solid var(--accent-edge);color:var(--accent);border-radius:var(--panel-radius)}
 .writer .page-heading,.writing-row,.budget-note {flex-wrap:wrap}
 .writer h2,.writer h3,.writing-row,.budget-note,.quote,.consent {display:flex;align-items:center;gap:9px}
 .writer h2 {font-size:17px}

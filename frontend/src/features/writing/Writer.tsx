@@ -2,6 +2,7 @@ import { useCallback, useState, type SubmitEvent } from 'react'
 import { FilePenLine, Files, FolderOpen, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { api, type DocumentInfo, type Imported, type Product } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
+import type { Focus, Origin } from '../calendar/api'
 import { useJobMonitor } from '../jobs/useJobMonitor'
 import { writing, type Desk, type BatchResult, type Preview, type Selection, type Target } from './api'
 import { SourcePicker } from './SourcePicker'
@@ -9,17 +10,17 @@ import { BudgetNote, ReviewCost, SetupGuide } from './ReviewCost'
 import { DraftShelf } from './DraftShelf'
 import { Targets } from './Targets'
 
-export type Seed = Imported & Partial<Pick<Selection, 'topic' | 'audience' | 'kind' | 'channel'>>
-type Props = { product: Product; initialSource?: Seed; library: () => void; open: (id: number) => void }
+export type Seed = Partial<Imported & Pick<Selection, 'topic' | 'audience' | 'kind' | 'channel'>> & { origin?: Origin }
+type Props = { product: Product; initialSource?: Seed; library: () => void; open: (id: number) => void; schedule: (target: Focus) => void }
 
-export function Writer({ product, initialSource, library, open }: Props) {
+export function Writer({ product, initialSource, library, open, schedule }: Props) {
   const load = useCallback(async (signal: AbortSignal) => {
     const [docs, desk] = await Promise.all([api.documents(product.id, signal), writing.desk(product.id, signal)])
     return { docs, desk }
   }, [product.id])
   return <div className="content writer">
     <AsyncView load={load}>{({ docs, desk }) => docs.length
-      ? <Studio docs={docs} initial={desk} product={product} initialSource={initialSource} open={open} />
+      ? <Studio docs={docs} initial={desk} product={product} initialSource={initialSource} open={open} schedule={schedule} />
       : <section className="empty panel">
         <FolderOpen /><h1>先添加写稿依据</h1><p>当前产品还没有资料。导入一份 Markdown 后即可选段写稿。</p>
         <button className="button primary" onClick={library}>前往产品资料</button>
@@ -30,10 +31,12 @@ export function Writer({ product, initialSource, library, open }: Props) {
 
 type StudioProps = Omit<Props, 'library'> & { docs: DocumentInfo[]; initial: Desk }
 
-function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
+function Studio({ docs, initial, product, initialSource, open, schedule }: StudioProps) {
   const [desk, setDesk] = useState(initial)
   const [tab, setTab] = useState<'compose' | 'drafts'>('compose')
   const [current, setCurrent] = useState<number>()
+  const [generated, setGenerated] = useState<number[]>([])
+  const origin = initialSource?.origin
   const [data, setData] = useState<Selection>({
     topic: initialSource?.topic ?? '', audience: initialSource?.audience ?? '大学生',
     channel: initialSource?.channel ?? '通用', kind: initialSource?.kind ?? '短帖', blocks: [],
@@ -61,6 +64,7 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
     if (error) setError('已保存 ' + drafts.length + ' 份，跳过 ' + skipped + ' 份。' + error)
     if (!drafts.length) return
     setCurrent(drafts[0].id)
+    if (origin) setGenerated(previous => [...previous, ...drafts.map(d => d.id)])
     setDesk(prev => ({ ...prev, drafts: [...drafts, ...prev.drafts] }))
     setTab('drafts')
     window.scrollTo(0, 0)
@@ -129,6 +133,12 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
         </button>
       </div>
     </div>
+    {origin && <div className="writing-row calendar-origin">
+      <span>选题计划 · {origin.planned_at.replace('T', ' ')}（北京时间）</span>
+      {tab === 'drafts' && current && generated.includes(current)
+        ? <button className="button small" onClick={() => schedule({ run: current, revision: 1, origin })}>关联到原排期</button>
+        : <small>生成后可选择一份新稿，核对后再关联原排期。</small>}
+    </div>}
     {tab === 'drafts' ? <>
       {error && <p className="error" role="alert">{error}</p>}
       <DraftShelf open={open} drafts={desk.drafts} product={product.id} current={current}

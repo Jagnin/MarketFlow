@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BadgeCheck, Check, ExternalLink, FileText, Plus, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, CalendarDays, Check, ExternalLink, FileText, Plus, ShieldCheck } from 'lucide-react'
 import { Channel } from '../review/Workbench'
 import { coverUrl } from '../review/coverApi'
 import { platforms } from '../accounts/api'
@@ -13,6 +13,7 @@ type Props = {
   item: Item
   destinations: Destination[]
   open: (run: number) => void
+  schedule: () => void
   setDirty: (dirty: boolean) => void
   busy: boolean
   added: (destinations: Destination[]) => void
@@ -29,7 +30,7 @@ export function Thumbnail({ product, item }: Pick<Props, 'product' | 'item'>) {
     <img loading="lazy" alt="" src={coverUrl(product, item.id, item.revision)} /> : <FileText />}</span>
 }
 
-export function Publication({ product, item, destinations, open, setDirty, busy, added, change }: Props) {
+export function Publication({ product, item, destinations, open, setDirty, busy, added, change, schedule }: Props) {
   const post = item.record
   const manual = !!post?.note_url
   const platform = platforms.find(name => name === item.channel)
@@ -54,6 +55,9 @@ export function Publication({ product, item, destinations, open, setDirty, busy,
   return <>
     <div className="pub-line">
       <h2>{title}</h2>
+      {!confirming && !reading && <button className="button small" disabled={busy} onClick={schedule}>
+        <CalendarDays />{post ? '在日历查看' : '稿件排期'}
+      </button>}
       <span className="pub-approved"><BadgeCheck />{item.current ? '已批准' : '历史批准版'} · v{item.revision}</span>
     </div>
     <div className="pub-account">

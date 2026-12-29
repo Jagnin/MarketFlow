@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   ChartNoAxesCombined, Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
-  Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, Trees, UsersRound, X,
+  CalendarDays, Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, Trees, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
 import { AsyncView } from './shared/AsyncView'
@@ -21,6 +21,14 @@ import { logLink } from './features/logs/api'
 import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
 import { useBackground } from './features/appearance/BackgroundPicker'
+import type { Focus } from './features/calendar/api'
+
+const Calendar = lazy(() => import('./features/calendar/Calendar').catch(() => ({
+  default: () => <div className="empty" role="alert">
+    <p>无法加载内容日历，请确认本机服务已启动，再刷新页面。</p>
+    <button className="button" onClick={() => location.reload()}>刷新页面</button>
+  </div>,
+})))
 
 const Assets = lazy(() => import('./features/assets/Assets').then(
   module => ({ default: module.Assets }),
@@ -38,7 +46,7 @@ const Prompts = lazy(() => import('./features/prompts/Prompts').catch(() => ({
 })))
 
 const routes = {
-  board: '', dashboard: '#dashboard', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
+  board: '', dashboard: '#dashboard', calendar: '#calendar', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
   publish: '#publish', library: '#library', assets: '#assets', prompts: '#prompts', history: '#history', settings: '#settings',
 }
 type Page = keyof typeof routes | number
@@ -88,6 +96,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const [settingsVisit, revisitSettings] = useState(0)
   const [source, setSource] = useState<Seed>()
   const [publishItem, setPublishItem] = useState<string>()
+  const [calendarItem, setCalendarItem] = useState<Focus>()
   const [editing, setEditing] = useState(false)
   const drawing = useDrawing()
   const [modal, setModal] = useState<'create' | 'help' | null>(null)
@@ -99,7 +108,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
     { library: '产品资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
-      dashboard: '运营概览', assets: '素材中心', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
+      dashboard: '运营概览', calendar: '内容日历', assets: '素材中心', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -118,6 +127,7 @@ function Workspace({ initial }: { initial: Product[] }) {
       const linkedProduct = reviewLink()?.[1]
       if (linkedProduct) setSelected(Number(linkedProduct))
       setSource(undefined)
+      setCalendarItem(undefined)
       setPublishItem(undefined)
       const next = currentView()
       setView(next)
@@ -129,10 +139,11 @@ function Workspace({ initial }: { initial: Product[] }) {
     return () => window.removeEventListener('hashchange', followLink)
   }, [view, editing, current?.id])
 
-  function navigate(next: Page, target?: string) {
+  function navigate(next: Page, target?: string | Focus) {
     if (view !== next && !allowLeave(editing)) return
     if (typeof next === 'number' && current) setSelected(current.id)
-    setPublishItem(next === 'publish' ? target : undefined)
+    setPublishItem(next === 'publish' && typeof target === 'string' ? target : undefined)
+    setCalendarItem(next === 'calendar' && typeof target === 'object' ? target : undefined)
     if (next !== 'settings' || view !== 'settings') history.replaceState(null, '', hashFor(next, current?.id))
     setView(next)
     setMobileNav(false)
@@ -144,11 +155,16 @@ function Workspace({ initial }: { initial: Product[] }) {
     navigate('writer')
   }
 
+  function schedule(target: Focus) {
+    navigate('calendar', target)
+  }
+
   function switchTo(p: Product) {
     if (!allowLeave(editing)) return
     const next = view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
-      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' ? view : 'library'
+      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar' ? view : 'library'
     setPublishItem(undefined)
+    setCalendarItem(undefined)
     setSelected(p.id)
     setView(next)
     history.replaceState(null, '', hashFor(next))
@@ -181,6 +197,8 @@ function Workspace({ initial }: { initial: Product[] }) {
           onClick={() => navigate('board')}><LayoutDashboard />工作台</button>
         <button className="nav-item" aria-current={view === 'dashboard' ? 'page' : undefined}
           onClick={() => navigate('dashboard')}><ChartNoAxesCombined />运营概览</button>
+        <button className="nav-item" aria-current={view === 'calendar' ? 'page' : undefined}
+          onClick={() => navigate('calendar')}><CalendarDays />内容日历</button>
         <button className="nav-item" aria-current={view === 'writer' ? 'page' : undefined}
           onClick={() => writeFrom()}><PenLine />AI 写稿</button>
         <button className="nav-item" aria-current={view === 'jobs' ? 'page' : undefined}
@@ -247,16 +265,20 @@ function Workspace({ initial }: { initial: Product[] }) {
         {(view === 'board' || view === 'queue') && <Workbench key={view + current.id} product={current.id}
           queue={view === 'queue'} write={() => writeFrom()} open={navigate} />}
         {typeof view === 'number' && <CurrentJobs.Provider value={tasks}>
-          <ReviewPage key={current.id + '-' + view} id={view} product={current.id}
+          <ReviewPage key={current.id + '-' + view} id={view} product={current.id} schedule={schedule}
             back={() => navigate('queue')} open={navigate} publish={key => navigate('publish', key)} rewrite={writeFrom} guard={setEditing} />
         </CurrentJobs.Provider>}
-        {view === 'writer' && <Writer key={current.id} product={current} initialSource={source}
+        {view === 'writer' && <Writer key={current.id} product={current} initialSource={source} schedule={schedule}
           library={() => navigate('library')} open={navigate} />}
         {view === 'jobs' && <Jobs key={current.id} tasks={tasks} open={navigate} write={() => writeFrom()} />}
-        {view === 'publish' && <Publishing key={current.id} product={current.id} initialItem={publishItem}
+        {view === 'publish' && <Publishing key={current.id} product={current.id} initialItem={publishItem} schedule={schedule}
           review={() => navigate('queue')} accounts={() => navigate('accounts')} open={navigate} guard={setEditing} />}
         {view === 'accounts' && <Accounts key={current.id} product={current.id} />}
         {view === 'dashboard' && <Dashboard product={current.id} navigate={navigate} />}
+        {view === 'calendar' && <Suspense fallback={<div className="empty" role="status">正在打开内容日历…</div>}>
+          <Calendar key={current.id} product={current.id} focus={calendarItem} guard={setEditing}
+            open={navigate} publish={key => navigate('publish', key)} write={writeFrom} />
+        </Suspense>}
         {view === 'prompts' && <Suspense fallback={<div className="empty" role="status">正在打开提示词管理…</div>}>
           <Prompts key={current.id} product={current.id} guard={setEditing} write={() => writeFrom()} />
         </Suspense>}
@@ -282,6 +304,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>点击右上角「更换背景」预览内置背景或选择本机图片。左下角可切换深浅模式。外观仅保存在当前浏览器。</li>
         <li>从左侧切换产品。点击「我的产品」旁的加号可新建独立资料库。</li>
         <li>在「运营概览」查看当前产品近 7 天或 30 天的创作、账号日报、发布记录和费用。账号数据需要手动录入。</li>
+        <li>在「内容日历」安排选题或关联稿件，在「未排期」中给现有稿件定时间。计划使用北京时间，到期只在日历内提示。改版后要重新关联。模拟发布和手动登记分开显示。</li>
         <li>选择「导入资料」，上传不超过 1 MiB 的 UTF-8 Markdown 文件，按需填写来源。</li>
         <li>在「素材中心」给图片命名、分类，查看引用或保存品牌模板。在审核页点「从素材库选择」复用图片，采用后会生成需要重审的新草稿。</li>
         <li>在「提示词管理」保存写作风格、平台偏好和图文策划版本。先用虚构样本预览，生成后可对比 AI 初稿。保存和切换版本不调用模型。</li>
