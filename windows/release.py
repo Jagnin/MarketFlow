@@ -145,6 +145,12 @@ def validate_installer(root: Path, commit: str, path: Path) -> str:
     if record != {"commit": commit, "name": path.name, "sha256": sha}:
         raise ValueError("Build inputs changed. Rebuild from the requested commit")
     # This pipeline must not label an arbitrary signer as the project publisher.
+    if signature_status(path) != "NotSigned":
+        raise ValueError("Unexpected signature status. Review the signing policy before continuing")
+    return sha
+
+
+def signature_status(path: Path) -> str:
     status = subprocess.check_output(
         [
             Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe",
@@ -152,14 +158,15 @@ def validate_installer(root: Path, commit: str, path: Path) -> str:
             "-NonInteractive",
             "-Command",
             "$ErrorActionPreference='Stop'; "
+            # PowerShell 7 may pass its own, incompatible module path to Windows PowerShell.
+            r"Import-Module -Name ($PSHOME + '\Modules\Microsoft.PowerShell.Security"
+            r"\Microsoft.PowerShell.Security.psd1'); "
             "(Get-AuthenticodeSignature -LiteralPath $env:MF_INSTALLER).Status.ToString()",
         ],
         env={**os.environ, "MF_INSTALLER": str(path)},
         timeout=45,
     )
-    if status.strip() != b"NotSigned":
-        raise ValueError("Unexpected signature status. Review the signing policy before continuing")
-    return sha
+    return status.decode("ascii").strip()
 
 
 def prepare(root: Path, version: str, commit: str) -> dict[str, str]:

@@ -2,10 +2,18 @@
 
 import json
 import shutil
+import sys
 
 import draft
 import pytest
 import release
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires Windows PowerShell")
+def test_windows_signature_module_reads_inert_file(tmp_path):
+    sample = tmp_path / "未签名 示例.ps1"
+    sample.write_bytes(b"# Inert signature test fixture. No commands.\r\n")
+    assert release.signature_status(sample) == "NotSigned"
 
 
 @pytest.fixture
