@@ -1,0 +1,46 @@
+.settings-choices {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:auto}
+.settings-choice {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  border:1px solid var(--edge);border-radius:10px;
+}
+.settings-choice:has(:checked) {border-color:var(--accent-edge);background:var(--tint)}
+.settings-choice:has(input:enabled):hover {border-color:var(--focus)}
+.settings-choice label {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+  gap:11px;padding:10px 12px;cursor:pointer;font-weight:400;
+}
+.settings-choice label:has(input:disabled) {color:var(--muted);cursor:not-allowed}
+.settings-choice input[type=radio] {width:16px;height:16px;accent-color:var(--button);padding:0;margin:0}
+.provider-name {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.provider-tag {font-size:11px;padding:1px 6px;border-radius:5px;color:var(--muted);background:var(--subtle)}
+.settings-choice:has(:checked) .provider-tag {color:var(--green);background:var(--mint)}
+.settings-choice small {display:block;margin-top:2px;font-size:12px;line-height:1.5}
+.settings-choice .settings-ok {display:inline;font-size:inherit}
+.provider-action {
+  margin:4px 6px 4px 0;padding:7px 8px;font-size:13px;
+  color:var(--green);font-weight:550;border-radius:6px;
+}
+.provider-action:hover {background:var(--mint)}
+.settings-form .settings-block {gap:13px}
+.settings-planning {border-bottom:1px solid var(--rule);padding-bottom:15px}
+.settings-planning label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:15px}
+.settings-planning select {
+  width:100%;padding:9px;border:1px solid var(--edge);border-radius:8px;
+  background:var(--paper);font-weight:400;
+}
+.settings-planning small {display:block;margin-top:6px}
+.provider-setup {font-size:13px;line-height:1.65;color:var(--copy)}
+.provider-setup p {margin-bottom:10px}
+.provider-setup ul {padding-left:20px}
+.provider-setup code {font-size:13px;color:var(--green)}
+.provider-endpoint {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:var(--subtle);padding:12px;border-radius:9px}
+.provider-endpoint code {font-size:13px;color:var(--copy)}
+@media(max-width:450px) {
+  .settings-choice label {padding:10px 7px;gap:7px}
+  .provider-action {padding-inline:4px;font-size:12px}
+  .settings-planning label {grid-template-columns:minmax(0,1fr);gap:6px}
+  .provider-name {gap:4px}
+}
+@media(pointer:coarse) {
+  .provider-action,.settings-planning select {min-height:44px}
+}
