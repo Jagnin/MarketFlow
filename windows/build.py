@@ -10,8 +10,9 @@ from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from notices import PROJECT_DOCUMENTS, check_documents, write_notices
 from PIL import Image, ImageDraw
+
+from notices import PROJECT_DOCUMENTS, check_documents, write_notices
 from release import check_source, check_tracked, read_template, record_build, validate_project
 from release import digest as sha
 

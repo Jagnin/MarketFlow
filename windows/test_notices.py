@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
-from notices import PROJECT_DOCUMENTS, THIRD_PARTY_DOCUMENTS, check_documents, write_notices
 
 import build
+from notices import PROJECT_DOCUMENTS, THIRD_PARTY_DOCUMENTS, check_documents, write_notices
 
 
 def put(path: Path, content: str) -> Path:

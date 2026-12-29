@@ -14,9 +14,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from release import check_source, digest, validate_installer
-
 from build import HERE, NAME, OUT, ROOT, VERSION, audit
+from release import check_source, digest, validate_installer
 
 HOST = "127.0.0.1"
 

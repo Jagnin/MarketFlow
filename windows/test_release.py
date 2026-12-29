@@ -4,8 +4,9 @@ import json
 import shutil
 import sys
 
-import draft
 import pytest
+
+import draft
 import release
 
 
