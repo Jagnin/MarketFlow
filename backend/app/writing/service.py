@@ -1,0 +1,253 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.library.markdown import read_blocks
+from app.library.models import Document, Product, Version
+from app.library.service import get_version
+from app.planning.models import PlanCharge
+from app.review.models import Revision
+
+from . import deepseek
+from .confirmations import Prepared
+from .models import DraftRun
+from .schemas import (
+    Batch,
+    BatchResult,
+    Brief,
+    Budget,
+    Draft,
+    DraftInfo,
+    Excerpt,
+    Selection,
+    SourceChoice,
+    Target,
+)
+
+BEIJING = timezone(timedelta(hours=8))
+
+
+def timestamp() -> str:
+    return datetime.now(BEIJING).isoformat()
+
+
+def source(db: Session, product_id: int, selection: SourceChoice) -> tuple[int, list[Excerpt]]:
+    version = get_version(db, product_id, selection.document_id, selection.number)
+    blocks = read_blocks(version.markdown)
+    if selection.blocks[-1] >= len(blocks):
+        raise HTTPException(422, "找不到选中的资料段落，请刷新页面。")
+    excerpts = [Excerpt(line=blocks[i].line, text=blocks[i].text) for i in selection.blocks]
+    if sum(len(e.text) for e in excerpts) > 4000:
+        raise HTTPException(422, "所选段落共计不能超过 4,000 字，请缩短资料。")
+    return version.id, excerpts
+
+
+def prepare(db: Session, product_id: int, selection: Selection | Batch) -> tuple[Prepared, ...]:
+    version_id, excerpts = source(db, product_id, selection)
+    product = db.get(Product, product_id).name
+    targets = (
+        selection.targets
+        if isinstance(selection, Batch)
+        else [Target(kind=selection.kind, channel=selection.channel)]
+    )
+    result = []
+    for target in targets:
+        brief = Brief(
+            product=product,
+            topic=selection.topic,
+            audience=selection.audience,
+            kind=target.kind,
+            channel=target.channel,
+            excerpts=excerpts,
+        )
+        prompt = deepseek.messages(brief)
+        result.append(Prepared(product_id, version_id, brief, prompt, deepseek.estimate(prompt)))
+    return tuple(result)
+
+
+def monthly_charges(now: str, product_id: int | None = None):
+    """One statement sees a consistent snapshot of both kinds of paid attempts."""
+    writing = select(DraftRun.cost_micro, DraftRun.input_tokens, DraftRun.created_at).where(
+        DraftRun.created_at >= now[:7], DraftRun.model != "mock"
+    )
+    planning = select(PlanCharge.cost_micro, PlanCharge.input_tokens, PlanCharge.created_at).where(
+        PlanCharge.created_at >= now[:7]
+    )
+    if product_id is not None:
+        writing = writing.join(Version).join(Document).where(Document.product_id == product_id)
+        planning = (
+            planning.join(Revision)
+            .join(Version)
+            .join(Document)
+            .where(Document.product_id == product_id)
+        )
+    return writing.union_all(planning).subquery()
+
+
+def budget(db: Session, settings: Settings, now: str) -> Budget:
+    # Across all products, including requests still in flight or missing a receipt.
+    charges = monthly_charges(now).c
+    cost = func.sum(charges.cost_micro)
+    month, today, held = db.execute(
+        select(
+            cost,
+            cost.filter(charges.created_at >= now[:10]),
+            cost.filter(charges.input_tokens.is_(None)),
+        )
+    ).one()
+    return Budget(
+        daily_limit=settings.daily_budget,
+        monthly_limit=settings.monthly_budget,
+        today=today or 0,
+        month=month or 0,
+        held=held or 0,
+    )
+
+
+def check_budget(usage: Budget, estimate: int) -> None:
+    if usage.today + estimate > usage.daily_limit:
+        raise HTTPException(409, "今日可用预算不足，本次未调用模型。")
+    if usage.month + estimate > usage.monthly_limit:
+        raise HTTPException(409, "本月可用预算不足，本次未调用模型。")
+
+
+def template_body(brief: Brief) -> str:
+    facts = (" " if brief.kind == "短帖" else "\n\n").join(e.text for e in brief.excerpts)
+    topic = brief.topic
+    heading = {
+        "小红书": f"{topic}\n\n{brief.product}使用笔记",
+        "抖音": f"{topic}\n\n这条视频聊聊{brief.product}。",
+        "B站": f"【{brief.product}动态】{topic}",
+        "微信公众号": f"{topic}\n\n给{brief.audience}的{brief.product}使用说明",
+        "X": f"{brief.product} · {topic}",
+        "通用": f"{topic}\n\n{brief.product}",
+    }[brief.channel]
+    if brief.kind == "短文":
+        return f"{heading}\n\n{facts}"
+    return f"{heading}\n{facts}"
+
+
+def save_initial(db: Session, run: DraftRun, body: str) -> None:
+    run.state = "draft"
+    run.body = body
+    db.add(
+        Revision(
+            run_id=run.id,
+            number=1,
+            created_at=run.created_at,
+            version_id=run.version_id,
+            title="",
+            body=body,
+            channel=run.brief["channel"],
+            kind=run.brief["kind"],
+            audience=run.brief["audience"],
+            excerpts=run.brief["excerpts"],
+        )
+    )
+
+
+def create_runs(db: Session, items: tuple[Prepared, ...], model: str, now: str) -> list[DraftRun]:
+    runs = []
+    for item in items:
+        run = DraftRun(
+            version_id=item.version_id,
+            created_at=now,
+            model=model,
+            state="pending",
+            brief=item.brief.model_dump(),
+            cost_micro=0 if model == "mock" else item.estimate,
+        )
+        db.add(run)
+        runs.append(run)
+    db.flush()
+    for run in runs:
+        run.topic_id = runs[0].id
+    return runs
+
+
+def template(db: Session, items: tuple[Prepared, ...]) -> BatchResult:
+    runs = create_runs(db, items, "mock", timestamp())
+    for item, run in zip(items, runs, strict=True):
+        save_initial(db, run, template_body(item.brief))
+    db.commit()
+    return BatchResult(drafts=[detail(db, run) for run in runs])
+
+
+def generate(db: Session, items: tuple[Prepared, ...], settings: Settings) -> BatchResult:
+    # Reserve all selected calls atomically, then release the write lock before any I/O.
+    db.execute(text("BEGIN IMMEDIATE"))
+    now = timestamp()
+    check_budget(budget(db, settings, now), sum(item.estimate for item in items))
+    runs = create_runs(db, items, deepseek.MODEL, now)
+    db.commit()
+
+    drafts = []
+    for item, run in zip(items, runs, strict=True):
+        result = deepseek.complete(settings.deepseek_key, item.messages)
+        if result.usage:
+            run.input_tokens = result.usage.prompt_tokens
+            run.output_tokens = result.usage.completion_tokens
+            run.cost_micro = result.usage.cost
+        if result.error or not result.body:
+            run.state = "failed"
+            skipped = runs[len(drafts) + 1 :]
+            for remaining in skipped:
+                remaining.state = "skipped"
+                remaining.cost_micro = 0
+            db.commit()
+            note = "已按回执估算用量。" if result.usage else "无用量回执，保留预算预留。"
+            return BatchResult(
+                drafts=drafts,
+                skipped=len(skipped),
+                error=f"{item.brief.channel} · {item.brief.kind}：{result.error}{note}未自动重试。",
+            )
+        save_initial(db, run, result.body)
+        db.commit()
+        drafts.append(detail(db, run))
+        # detail() looks up source metadata. Do not hold a connection for the next call.
+        db.commit()
+    return BatchResult(drafts=drafts)
+
+
+def drafts_for(product_id: int):
+    return (
+        select(DraftRun)
+        .join(Version)
+        .join(Document)
+        .where(Document.product_id == product_id, DraftRun.state == "draft")
+        .order_by(DraftRun.id.desc())
+    )
+
+
+def summary(run: DraftRun) -> DraftInfo:
+    return DraftInfo(
+        id=run.id,
+        created_at=run.created_at,
+        model=run.model,
+        topic=run.brief["topic"],
+        kind=run.brief["kind"],
+        channel=run.brief["channel"],
+    )
+
+
+def detail(db: Session, run: DraftRun) -> Draft:
+    version = db.get(Version, run.version_id)
+    latest = db.scalar(
+        select(func.max(Version.number)).where(Version.document_id == version.document_id)
+    )
+    return Draft(
+        **summary(run).model_dump(),
+        audience=run.brief["audience"],
+        filename=version.filename,
+        number=version.number,
+        latest=latest,
+        source=version.source,
+        excerpts=run.brief["excerpts"],
+        body=run.body,
+        input_tokens=run.input_tokens,
+        output_tokens=run.output_tokens,
+        cost_micro=run.cost_micro,
+    )

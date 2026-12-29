@@ -1,9 +1,10 @@
-from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, UploadFile
+from fastapi import APIRouter, Form, UploadFile
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+
+from app.db import Database
 
 from . import service
 from .markdown import MAX_BYTES, parse_upload, read_blocks
@@ -13,12 +14,6 @@ from .schemas import CreateProduct, DocumentInfo, Imported, ProductInfo
 router = APIRouter(prefix="/api/products")
 
 
-def session(request: Request) -> Iterator[Session]:
-    with Session(request.app.state.engine, expire_on_commit=False) as db:
-        yield db
-
-
-Database = Annotated[Session, Depends(session)]
 Source = Annotated[str, Form(max_length=300)]
 
 
