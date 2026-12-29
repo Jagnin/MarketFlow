@@ -8,6 +8,7 @@ import test_planning as planning
 import test_writing as writing
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import OperationalError
 from test_planning import client as client
@@ -141,7 +142,10 @@ def test_upgrade_existing_plan_and_prevent_partial_downgrades(client):
         command.upgrade(config, "head")
         with pytest.raises(RuntimeError, match="图文策划"):
             command.downgrade(config, "0009_gallery")
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0011_brand"
+        assert (
+            connection.scalar(text("SELECT version_num FROM alembic_version"))
+            == ScriptDirectory.from_config(config).get_current_head()
+        )
         assert inspect(connection).has_table("product_brands")
     assert client.get(planning.PLAN).json()["plan"] == legacy
     assert client.post(SAVE, json=PLAN | {"version": 1}).is_success
@@ -162,7 +166,10 @@ def test_migration_respects_outer_sqlite_transaction(client):
         assert not inspect(connection).has_table("product_brands")
         connection.rollback()
         assert inspect(connection).has_table("product_brands")
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0011_brand"
+        assert (
+            connection.scalar(text("SELECT version_num FROM alembic_version"))
+            == ScriptDirectory.from_config(config).get_current_head()
+        )
     assert client.get(BRAND).json() == DEFAULT
 
 

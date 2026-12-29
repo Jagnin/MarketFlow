@@ -14,10 +14,11 @@ py -3.15 run.py
 浏览器访问 [http://127.0.0.1:8000](http://127.0.0.1:8000)。关闭页面不等于停止后端，在启动它的终端按 `Ctrl+C`。下次重新运行同一条命令即可。8000 被占用时，先确认是否已经启动 MarketFlow，避免重复启动。不要随意结束别的程序。
 
 - `py -3.15 run.py --setup-only` 仅准备环境，不启动服务。
-- `py -3.15 run.py --build --setup-only` 按锁文件重新安装依赖、构建页面，适合拉取前端改动后使用。
+- 启动时按文件内容比对源码、配置、依赖清单和构建产物，检查页面引用的本地脚本、样式及图标是否存在。第一次使用新版会重建一次。只有前端源码变化时，优先使用已安装的依赖。缺少依赖时可能需要联网。构建失败不会把新页面标记为可复用。
+- `py -3.15 run.py --build --setup-only` 强制重新准备依赖并构建前端。可用于修复损坏的本机依赖。
 - 首次启动默认导入虚构资料。复制 `.env.example` 为 `.env` 可修改配置。进程环境变量优先，其次是 `.env`，最后使用代码默认值。已有产品时不会再次填充演示资料。
 - 想试空白资料库时，在独立的 PowerShell 窗口设置 `$env:MARKETFLOW_DATA_DIR = 'var/blank'` 和 `$env:MARKETFLOW_DEMO = 'false'`，然后启动。原数据库会保留。关闭该窗口后，其他会话不受影响。
-- 数据库保存原文和各版本记录，默认路径为 `var/marketflow.sqlite3`。它没有加密。备份时先停止服务，将数据库及同名日志文件一起复制到仓库外的受保护位置。已采用的配图、账号统计、模拟发布记录、手动登记的笔记链接和单篇数据保存在同一数据库中。可单独重新下载的绘图模型放在 `var/local-art/`，无需随每次数据库备份复制。不要把备份提交到 Git。
+- 数据库默认保存在 `var/marketflow.sqlite3`。运行 `.\.venv\Scripts\python.exe backend/maintenance.py backup` 创建包含已提交数据的单文件快照。详见[备份、验证与恢复](reliability.md)。数据库和备份均未加密，不要提交到 Git。
 
 ## 从一次导入读懂项目
 
@@ -54,7 +55,7 @@ py -3.15 run.py
 | --- | --- | --- |
 | 打开、保存 | `GET /plan?revision=…`、`POST /plan/save` | 首次无方案，浏览器从正文提取模板。保存时核对稿件 `revision`、审核记录 `event_id` 和方案 `version`（初始为 0）。仅方案版本递增，旧窗口不能覆盖新方案 |
 | 预览 | `POST /plan/preview` | 后端从当前稿件[组装消息](../backend/app/planning/prompt.py)，检查预算，签发单次有效的确认凭据。凭据保留在当前进程，最长 5 分钟，与写稿凭据分开。显示估算金额，不占预算、不外发 |
-| 确认付费 | `POST /plan/confirm` | 携带预览凭据和 `confirm_charge: true`。[策划服务](../backend/app/planning/service.py)再次检查稿件、审核状态和共享预算，预留后调用一次 DeepSeek。校验 JSON 字段、张数和当前稿件状态，返回建议供编辑，不自动保存方案 |
+| 确认调用 | `POST /plan/confirm` | 携带预览凭据和 `confirm_charge: true`。[策划服务](../backend/app/planning/service.py)再次检查稿件、审核状态和共享预算，预留后调用一次所选文本模型。校验 JSON 字段、张数和当前稿件状态，返回建议供编辑，不自动保存方案 |
 | 本机成图 | `POST /cover/generate` | [绘图逻辑](../frontend/src/features/review/usePlanArt.ts)按位置、画幅和完整提示词匹配底图。改字时复用匹配的底图，通过[浏览器排版](../frontend/src/features/review/planDrawing.ts)生成 PNG |
 | 整组采用 | `POST /cover/series` | 窗口先保存方案，再按顺序提交底图、成图、两处文字布局、`plan_version` 和替换确认。[采用逻辑](../backend/app/review/series.py)核对版本、图片、张数、顺序与文字。一处失败就回滚本次图片和稿件写入，先前保存的方案仍在 |
 
@@ -99,6 +100,19 @@ npm.cmd --prefix frontend run dev
 
 ## 自动化测试
 
+在项目根目录准备环境并运行完整检查。首次准备需要联网，浏览器测试需要本机安装 Chrome。
+
+```powershell
+py -3.15 run.py --setup-only
+py -3.15 check.py
+```
+
+[检查脚本](../check.py)依次检查依赖、Python 代码与格式，执行后端测试、TypeScript 类型检查、前端生产构建和浏览器测试。任何一步失败都会停止并返回非零状态。脚本不安装依赖，运行时会去掉应用的环境变量和自定义图片测试路径。要专门测试指定图片，请按下文的方式单独运行对应浏览器用例。
+
+[Windows CI](../.github/workflows/ci.yml) 为推送到 `main`、拉取请求和手动触发准备同一组检查。它使用只读仓库权限，不需要 DeepSeek 密钥、模型权重或平台凭据。修改工作流后仍需在 GitHub Actions 中验证云端结果。
+
+排查单个步骤时可分别执行以下命令。
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest backend -q
 .\.venv\Scripts\python.exe -m ruff check backend
@@ -107,7 +121,7 @@ npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend test
 ```
 
-后端使用临时数据库和模拟 HTTP 传输，验证适配器的请求和回执。浏览器测试强制关闭真实的文本和绘图模型，付费确认用例在浏览器内模拟服务器响应。浏览器测试使用独立的本机端口 18761、临时资料目录和本机 Chrome。要改用已安装的 Edge，在当前 PowerShell 中设置 `$env:MF_TEST_BROWSER = 'msedge'`。测试只操作虚构数据。浏览器测试读取最近一次构建结果，因此在测试前应先构建。
+后端使用临时数据库和模拟 HTTP 传输，验证适配器的请求和回执。[浏览器测试应用](../backend/tests/browser_app.py)使用独立的临时目录和固定测试配置，不加载工作区的 `.env`。真实文本和绘图模型均关闭，付费确认用例在浏览器内模拟服务器响应。浏览器测试使用独立的本机端口 18761 和本机 Chrome。要改用已安装的 Edge，在当前 PowerShell 中设置 `$env:MF_TEST_BROWSER = 'msedge'`。测试只操作虚构数据。浏览器测试读取最近一次构建结果，因此在测试前应先构建。
 
 ## 交接记录
 
@@ -146,3 +160,61 @@ Phase 5.3 新增 [AI 图文策划](local-art.md#ai-图文策划)。迁移 [0010_
 npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend test -- brand.spec.ts
 ```
+
+## Phase 6.1 工程化与稳定性
+
+- [数据库启动流程](../backend/app/db.py)在同一事务内取得 SQLite 写锁、核对版本、备份旧库并升级，避免备份完成后又写入新的记录。[版本检查](../backend/app/schema.py)用仓库中的迁移脚本在内存里生成对应版本的空库，按它核对必需的表和字段。校验通过不等于能找回之前被人为删除的记录。
+- [备份测试](../backend/tests/test_backup.py)覆盖在写入日志尚未合并时创建快照、已批准文稿恢复、升级失败回滚、坏库拦截和拒绝覆盖已有目录。[数据库状态测试](../backend/tests/test_database_status.py)覆盖连接被占用、版本记录丢失和查询失败时的提示。
+- [离线恢复测试](../backend/tests/test_offline_workflow.py)在测试进程里拦截外部网络连接。导入、两稿分别审批和资料更新之后，重新创建应用，逐字节比对获批导出结果。该用例覆盖 A7、A8 的后端路径，整机断网与人工耗时仍待验收。
+- [启动器测试](../backend/tests/test_launcher.py)使用虚拟项目检查内容变化、构建失败、缺失资源和离线复用。下一步在 GitHub Windows 运行器上验证从空环境安装和浏览器测试，记录首次失败时的具体步骤，不要用自动重试隐藏失败。
+
+## Phase 6.2 后台任务管理
+
+体验步骤见[任务与中断恢复](jobs.md)。前端在六个原有生成入口增加 `X-MarketFlow-Job` 请求头。写稿支持单份和批量本机模板、单份和批量付费确认，此外还有图文策划付费确认与单张本机绘图。旧调用方省略该请求头时仍走原有同步流程。
+
+1. [前端提交](../frontend/src/features/jobs/api.ts)为每次操作生成一个 UUID。后端接收后返回 HTTP 202 和任务编号，浏览器按编号查询状态，成功后另取原格式的 JSON 或 PNG。前端网络重试仅用于读取。请求已到达服务但响应丢失时，先在任务中心核对记录。
+2. [入队检查](../backend/app/jobs/submission.py)以产品和 UUID 去重。同编号、同路径及相同参数返回原记录，改用其他参数返回 409。相同请求换编号且前一个仍在执行时也拒绝。检查顺序保证队列满或重复请求不消耗一次性付费确认。用户分别确认两份新预览属于两次独立授权。
+3. [运行器](../backend/app/jobs/runtime.py)用两个单线程执行器分别处理文本与绘图，合计最多 32 个任务。每个后台操作使用独立的数据库会话。等待模型响应或绘图时释放 SQLite 写锁。工作区文件锁防止其他服务进程把正在执行的任务误判成中断。
+4. [状态记录](../backend/app/jobs/state.py)把每份稿件和进度写入同一个数据库事务。每次外发前在写锁内检查取消状态并标记即将发送的调用。进程可能在写入标记之后、实际发出请求之前退出，此时系统保守地保留预估费用，需核对回执。数据库繁忙时可再次尝试写入最终状态，绝不重新执行模型调用。
+5. [迁移 0012](../backend/migrations/versions/0012_jobs.py)新增 `background_jobs`，旧稿件不会补造历史任务。存在任务记录时禁止直接回退此迁移。工作区重新打开时核对未结束的任务，保留实际保存的草稿，清理确定未发送的预算。恢复过程不会启动新生成任务。
+
+所有管理接口都在 `/api/products/{product_id}/jobs` 下。列表与单条详情通过 GET 读取，详情带事件日志。对 `/{id}/cancel` 或 `/{id}/retry` 提交 POST，模板重试需使用新的 UUID。通过 GET `/{id}/result` 获取结果，尚无可用结果时返回 409，已释放的临时结果返回 410。任务中心仅展示和跳转，保存、采用和审核仍走原稿的版本检查。
+
+本阶段本机全量检查通过 186 个后端测试和 33 个浏览器测试。重点用例见[后台请求](../backend/tests/test_jobs.py)、[排队和并发](../backend/tests/test_job_limits.py)、[重启恢复](../backend/tests/test_job_recovery.py)、[任务中心](../frontend/e2e/jobs.spec.ts)、[预览与底图](../frontend/e2e/job-previews.spec.ts)和[重新载入策划](../frontend/e2e/plan-resume.spec.ts)。外部模型和绘图均用替身，真实费用、显卡长时间压力及云端 CI 尚未验证。
+
+## Phase 6.3 统一系统设置中心
+
+操作说明见[系统设置](settings.md)。设置属于工作区，未创建产品时也能打开。可以沿着以下路径理解一次保存如何影响后台调用。
+
+1. [设置页](../frontend/src/features/settings/Settings.tsx)先请求 `GET /api/settings`。返回本机允许的选项、实际生效值、用量和版本。表单按十进制字符串解析人民币金额，再转换为整数微元。界面没有密钥输入框。
+2. [设置服务](../backend/app/system/preferences.py)在 SQLite 写锁内核对版本、预算与权限。两个窗口同时修改时，先保存的修改生效，后提交的旧版本返回 409。保存使用 `POST /api/settings`，请求只包含 `version` 和 `preferences`。将后者显式设为 `null` 可恢复默认。
+3. [迁移 0013](../backend/migrations/versions/0013_settings.py)新增单行表 `workspace_settings`。没有自定义设置时沿用本机配置。表中只保存非敏感选项、设置修订号和付费确认所用的修订号。若仍有自定义设置，迁移工具会拒绝直接回退该版本。
+4. [确认凭证](../backend/app/writing/confirmations.py)、[后台执行](../backend/app/jobs/submission.py)、[请求派发](../backend/app/jobs/state.py)分别拦截过期授权。更改生成方式或预算会增加付费修订号。即使关掉再打开，旧凭证也不能复用。单独调整绘图开关不增加付费修订号。模型返回后才保存真实回执和结果。
+5. [备份接口](../backend/app/system/backups.py)通过 `GET /api/settings/backups` 列出备份，`POST /api/settings/backups` 确认创建，`POST /api/settings/backups/verify` 校验指定文件。接口只接受当前目录内合法的备份名，不接收路径。恢复继续由维护命令写入新目录。
+6. [本机诊断](../backend/app/system/api.py)通过 `GET /api/settings/diagnostics` 按需执行，检查数据库版本、结构、外键和 SQLite 快速检查结果。常规健康检查继续用轻量的 `/api/health`。应用版本与前端包版本由测试核对。
+
+本轮本机全量检查通过 203 个后端测试和 38 个浏览器测试。新增[工作区设置](../backend/tests/test_system_settings.py)、[付费及绘图边界](../backend/tests/test_settings_generation.py)、[本机备份](../backend/tests/test_system_backups.py)和[网页操作](../frontend/e2e/settings.spec.ts)回归用例。所有测试使用临时工作区或模拟接口，不验证真实账户状态、显卡性能或云端 CI。
+
+## Phase 6.4 统一日志与异常管理
+
+体验步骤见[运行日志与异常排查](logs.md)。要理解一次报错如何出现在页面上，可以按顺序读下面四处代码。
+
+1. [请求中间件](../backend/app/events/http.py)为 API 请求分配追踪号，通过响应头 `X-MarketFlow-Trace` 返回。服务按已注册的路由、状态码和已知错误分类。[前端请求封装](../frontend/src/shared/api.ts)把合法追踪号附到报错提示中。后台任务可沿用提交请求的追踪号。
+2. [事件词表](../backend/app/events/catalog.py)把固定代码映射为级别、说明和处理建议。添加新事件时，先定义代码，再在对应操作处传入已验证的编号和数值。禁止将异常对象、请求内容、路径或上游返回的文字拼进日志。
+3. [日志存储](../backend/app/events/store.py)随[工作区](../backend/app/jobs/workspace.py)打开和关闭。只把结构化事件写入独立文件，读取时再校验。内存列表供查询使用，日志库不可用时继续接收新事件。业务数据库无需为日志增加迁移。
+4. [运行日志页](../frontend/src/features/logs/LogCenter.tsx)通过 [日志接口](../backend/app/events/api.py) 的 `GET /api/settings/logs` 按时间、级别、来源和关键词筛选，每次读取 25 条。下一页传回上次收到的 `next_cursor` 作为 `cursor`，游标过期返回 409。仅在用户确认后，向 `POST /api/settings/logs/report` 提交 `confirmed: true` 和筛选条件，服务重新匹配并限制报告大小。
+
+回归入口包括[日志接口与隐私边界](../backend/tests/test_event_log.py)、[并发、重启和故障降级](../backend/tests/test_event_store.py)、[任务追踪与服务异常分类](../backend/tests/test_job_diagnostics.py)和[浏览器查询与导出](../frontend/e2e/logs.spec.ts)。模拟异常时仅使用临时工作区与虚构标记，同时检查响应、日志文件和导出报告。
+
+本轮在 Windows 本机运行 `py -3.15 check.py`，224 个后端测试和 41 个浏览器测试通过。使用模拟响应覆盖授权失败、余额不足、服务限流和主动取消，未连接真实模型服务。
+
+## Phase 6.5 模型供应商管理
+
+配置示例与操作步骤见[供应商说明](providers.md)。沿着一次写稿请求可以看到模型配置如何影响实际调用。
+
+1. [本机配置](../backend/app/providers/configuration.py)读取允许使用的服务。[供应商目录](../backend/app/providers/catalog.py)分别定义内部配置和网页可见信息。前端从 `GET /api/settings` 读取 `providers`，选择 `generator` 和 `planning_generator`。旧设置缺少策划选项时，按默认值 `null` 跟随写稿。已有设置表可容纳这两个选项。
+2. [设置页](../frontend/src/features/settings/ProviderOptions.tsx)显示模型、接收地址和估算费率。只有用户确认查询后，[设置接口](../backend/app/system/api.py)才处理 `POST /api/settings/providers/{provider_id}/check`，校验 `version` 和 `confirmed`，从后端取出目标地址。返回内容仅用于判断模型列表中是否有指定模型。
+3. [写稿提示](../backend/app/writing/prompt.py)和[策划提示](../backend/app/planning/prompt.py)分别组织消息。[确认页](../frontend/src/features/writing/ReviewCost.tsx)按预览显示本次接收方和请求明细。提交、排队和批量派发时会复查配置，避免将旧授权用于新的地址、密钥或费率。
+4. [请求适配器](../backend/app/providers/client.py)发送单次非流式请求，禁止跟随重定向和自动切换供应商。本地模型不带云端密钥。云端费率在程序中按每百万 token 多少分钱记录。每次调用的估算金额向上取整到微元。写稿和策划共用预算，模型切换不重算旧账。
+
+本轮在 Windows 本机运行 `py -3.15 check.py`，257 个后端测试和 45 个浏览器测试通过。离线验证入口包括[供应商接口](../backend/tests/test_providers.py)、[地址、凭据与费用边界](../backend/tests/test_provider_limits.py)、[本机 HTTP 适配器](../backend/tests/test_provider_demo.py)、[设置页操作](../frontend/e2e/providers.spec.ts)和[写稿与策划确认](../frontend/e2e/provider-workflow.spec.ts)。测试使用临时配置和模拟响应，不验证真实账户、可用模型或实际账单。

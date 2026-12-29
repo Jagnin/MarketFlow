@@ -33,9 +33,13 @@ uploads/
 exports/
 backups/
 logs/
+!/frontend/src/features/logs/
+marketflow-diagnostics-*.json
+marketflow-diagnostics.json
 *.log
 *.db
 *.db-*
+.jobs.lock
 *.db3
 *.db3-*
 *.sqlite

@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.providers.catalog import ProviderInfo
 from app.review.schemas import MAX_IMAGES, Expected, Position
 
 from .visual import Brand, Line, Points, Variant
@@ -46,6 +47,7 @@ class Plan(Pages):
 class Workspace(BaseModel):
     enabled: bool
     plan: Plan | None
+    provider: ProviderInfo | None = Field(None, exclude_if=lambda value: value is None)
 
 
 class Save(Expected, Pages):

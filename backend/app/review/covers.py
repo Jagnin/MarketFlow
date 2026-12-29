@@ -8,9 +8,13 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, Response, Upl
 from PIL import Image
 from pydantic import Field
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.art import engine
 from app.db import Database
+from app.jobs import submission
+from app.jobs.runtime import Outcome, Work
+from app.system.preferences import effective_settings, load_base, snapshot
 from app.writing.schemas import PositiveID
 
 from . import gallery, read, service
@@ -67,7 +71,7 @@ def picture(data: bytes, mime: str, name: str | None = None) -> Response:
 @router.get("/cover/status")
 def status(request: Request, product_id: PositiveID, run_id: PositiveID, db: Database):
     read.get_run(db, product_id, run_id)
-    allowed = request.app.state.settings.local_art
+    allowed = effective_settings(request, db).local_art
     return {"enabled": allowed, "installed": allowed and engine.installed()}
 
 
@@ -75,21 +79,43 @@ def status(request: Request, product_id: PositiveID, run_id: PositiveID, db: Dat
 def generate(
     request: Request, product_id: PositiveID, run_id: PositiveID, body: Drawing, db: Database
 ):
-    if not request.app.state.settings.local_art:
+    original = request.app.state.settings
+    reload = request.app.state.reload_writing
+    if not effective_settings(request, db).local_art:
         raise HTTPException(403, "本机绘图已停用。")
     if not body.prompt.strip():
         raise HTTPException(422, "请填写画面描述。")
-    service.lock_current(db, product_id, run_id, body)
-    db.rollback()  # Never block SQLite writers during inference.
-    data = engine.generate(body.prompt, body.shape)
-    image = inspect_image(data)
-    if image.mime != "image/png" or (image.width, image.height) != engine.SIZES[body.shape]:
-        raise HTTPException(502, "本机绘图结果与预期尺寸或格式不符。")
-    # Remember only the digest for provenance, never the prompt or the preview itself.
-    request.app.state.art_receipts.append(
-        (product_id, run_id, body.revision, hashlib.sha256(data).digest())
-    )
-    return picture(data, image.mime)
+    receipts = request.app.state.art_receipts
+
+    def validate(session: Session) -> None:
+        service.lock_current(session, product_id, run_id, body)
+        session.rollback()  # Never block SQLite writers during inference.
+
+    def draw(session: Session) -> Response:
+        base = load_base(original, reload)
+        service.lock_current(session, product_id, run_id, body)
+        if not snapshot(session, base).effective.local_art:
+            raise HTTPException(403, "本机绘图已停用。")
+        session.rollback()
+        data = engine.generate(body.prompt, body.shape)
+        image = inspect_image(data)
+        if image.mime != "image/png" or (image.width, image.height) != engine.SIZES[body.shape]:
+            raise HTTPException(502, "本机绘图结果与预期尺寸或格式不符。")
+        validate(session)
+        receipts.append((product_id, run_id, body.revision, hashlib.sha256(data).digest()))
+        return picture(data, image.mime)
+
+    def prepare() -> Work:
+        validate(db)
+
+        def run(session: Session, _job_id: int) -> Outcome:
+            return Outcome("本机配图已生成，尚未采用。", draw(session))
+
+        return Work("image", run, run_id=run_id, revision=body.revision)
+
+    if submission.background(request):
+        return submission.submit(request, db, product_id, body, prepare)
+    return draw(db)
 
 
 @router.post("/cover")

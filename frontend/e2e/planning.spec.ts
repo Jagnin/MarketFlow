@@ -58,7 +58,7 @@ test('方案可单独保存，本地续画与排版后整组采用，逐图重�
   const revision = page.locator('.review-path').first()
   await click('AI 图文策划')
   await expect(field('图片总数')).toHaveValue('4')
-  await expect(button(page, '预览 DeepSeek 策划请求')).toBeDisabled()
+  await expect(button(page, '预览 AI 策划请求')).toBeDisabled()
   await field('图上短句').fill('【待补充】')
   await expect(button(page, '本机生成整组配图')).toBeDisabled()
   for (const [i, p] of sample.entries()) {

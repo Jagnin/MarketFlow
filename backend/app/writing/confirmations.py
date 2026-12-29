@@ -43,11 +43,7 @@ class TicketStore[T]:
     def consume(self, ticket: str, settings: Settings) -> T:
         with self._lock:
             record = self._items.pop(ticket, None)
-            if (
-                not record
-                or record[0] <= monotonic()
-                or record[2].deepseek_key != settings.deepseek_key
-            ):
+            if not record or record[0] <= monotonic() or not settings.matches(record[2]):
                 raise HTTPException(409, "确认已失效或已使用，请先核对用量，再重新预览。")
             return record[1]
 

@@ -4,6 +4,7 @@ dialog:has(.plan-studio) .dialog-heading {margin-bottom:12px}
 .plan-studio {gap:16px}
 .plan-meta,.plan-actions,.plan-list button,.plan-list small {display:flex;align-items:center;gap:10px}
 .plan-meta {flex-wrap:wrap;min-width:0;color:var(--copy);font-weight:550}
+.plan-meta .pill {white-space:normal;min-width:0}
 .plan-meta small {margin-left:auto;flex:none}
 .plan-meta .truncate {max-width:55%}
 .plan-meta details {font-size:13px;order:1}
@@ -68,7 +69,6 @@ dialog:has(.plan-studio) .dialog-heading {margin-bottom:12px}
   .plan-actions {gap:6px;padding-top:12px}
   .plan-actions .button {font-size:13px;padding:9px;gap:4px}
   .plan-meta {gap:6px;font-size:13px}
-  .plan-meta .pill {white-space:normal}
   .plan-studio input:not([type]),.plan-studio select,.plan-fields textarea {font-size:16px}
   .plan-studio select {padding-inline:5px}
 }

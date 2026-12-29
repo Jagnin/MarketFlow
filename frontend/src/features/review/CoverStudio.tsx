@@ -3,6 +3,8 @@ import { Check, ImagePlus, LoaderCircle, Sparkles, Type, Upload } from 'lucide-r
 import { CaptionEditor } from './CaptionEditor'
 import { Dialog } from '../../shared/Dialog'
 import { AsyncView } from '../../shared/AsyncView'
+import { jobs } from '../jobs/api'
+import { JobResults } from './JobResults'
 import { covers, sizes, type Installation, type Shape } from './coverApi'
 import { discard, draw, forCard, useDrawing } from './drawing'
 import type { Card, Manuscript } from './api'
@@ -34,7 +36,7 @@ function Timer({ start }: { start: number }) {
   }, [start])
   return <div className="cover-wait" role="status"><LoaderCircle className="spin" />
     <strong>本机绘图中 · 已用 {seconds} 秒</strong>
-    <small>你可以收起窗口，继续处理其他稿件。请保留当前标签页，不要刷新。</small>
+    <small>收起窗口后可在任务中心查看进度。刷新后可回到本版稿件载入临时底图。</small>
   </div>
 }
 
@@ -44,7 +46,7 @@ function LocalHelp({ status }: { status: Installation }) {
       <p>未检测到完整的本地模型。首次安装需下载约 6.7 GB，程序不会自动下载。</p>
       <p>如需安装，在项目根目录运行</p>
       <code>py -3.15 backend/app/art/install.py --download</code>
-    </> : <p>本机绘图已关闭。可在 .env 设置 MARKETFLOW_LOCAL_ART=auto 后重启本机服务。</p>}
+    </> : <p>本机绘图已关闭。请在「系统设置」中查看绘图开关。本机配置需允许 MARKETFLOW_LOCAL_ART=auto。</p>}
   </div>
 }
 
@@ -57,7 +59,7 @@ export function CoverStudio({ product, card, position, close, saved }: Props) {
   const [prompt, describe] = useState(() => mine?.prompt ?? suggested(card))
   const [shape, resize] = useState<Shape>(() => mine?.shape ?? defaultShape(card.channel))
   const [file, preview] = useState<Blob>()
-  const image = mode === 'generate' ? mine?.image : file
+  const image = mode === 'generate' ? mine?.image ?? file : file
   const [lettering, edit] = useState(true)
   const [url, show] = useState('')
   const [error, warn] = useState('')
@@ -80,8 +82,25 @@ export function CoverStudio({ product, card, position, close, saved }: Props) {
   function generate() {
     if (busy || !prompt.trim()) return
     warn('')
+    preview(undefined)
     edit(true)
     void draw(product, card, prompt.trim(), shape, position)
+  }
+
+  async function resume(id: number) {
+    if (busy || (image && !window.confirm('用后台底图替换当前预览？已保存的配图不受影响。'))) return
+    work('reading')
+    warn('')
+    try {
+      const response = await jobs.result(product, id)
+      const source = await response.blob()
+      if (source.type !== 'image/png') throw new Error('临时底图格式异常，请重新查看任务。')
+      discard(mine)
+      preview(source)
+      edit(true)
+    } catch (err) {
+      warn((err as Error).message)
+    } finally { work(undefined) }
   }
 
   async function pick(file?: File) {
@@ -145,6 +164,7 @@ export function CoverStudio({ product, card, position, close, saved }: Props) {
       </div>
       <div className="canvas-layout">
         <div className="cover-controls">
+          {mode === 'generate' && <JobResults product={product} card={card} kind="image" busy={busy} load={resume} />}
           {mode === 'generate' ? <AsyncView load={load}>{status => status.installed ? <>
             <div className="writing-row"><strong>Z-Image Turbo</strong><span className="pill">本机运行</span></div>
             <label>画面描述

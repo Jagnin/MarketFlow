@@ -1,4 +1,6 @@
 import { request, type Imported } from '../../shared/api'
+import { generateJson, type Monitor } from '../jobs/api'
+import type { ProviderInfo } from '../providers/types'
 
 export type Selection = Imported & {
   topic: string
@@ -35,10 +37,11 @@ export type Draft = DraftInfo & {
   cost_micro: number
 }
 
-export type Desk = { enabled: boolean; budget: Budget; drafts: DraftInfo[] }
+export type Desk = { enabled: boolean; provider?: ProviderInfo; budget: Budget; drafts: DraftInfo[] }
 
 export type Preview = {
   ticket: string
+  provider?: ProviderInfo
   model: string
   messages: { role: string; content: string }[]
   estimate_micro: number
@@ -62,14 +65,16 @@ export const writing = {
   desk: (id: number, signal?: AbortSignal) => request<Desk>('/' + id + '/drafts', { signal }),
   detail: (id: number, draft: number, signal: AbortSignal) =>
     request<Draft>('/' + id + '/drafts/' + draft, { signal }),
-  template: (id: number, data: Selection) => post<Draft>(id, 'template', data),
+  template: (id: number, data: Selection, monitor?: Monitor) =>
+    generateJson<Draft>(id, `/${id}/drafts/template`, data, monitor),
   preview: (id: number, data: Selection) => post<Preview>(id, 'preview', data),
-  confirm: (id: number, ticket: string) =>
-    post<Draft>(id, 'confirm', { ticket, confirm_charge: true }),
-  batchTemplate: (id: number, data: Batch) => post<BatchResult>(id, 'batch/template', data),
+  confirm: (id: number, ticket: string, monitor?: Monitor) =>
+    generateJson<Draft>(id, `/${id}/drafts/confirm`, { ticket, confirm_charge: true }, monitor),
+  batchTemplate: (id: number, data: Batch, monitor?: Monitor) =>
+    generateJson<BatchResult>(id, `/${id}/drafts/batch/template`, data, monitor),
   batchPreview: (id: number, data: Batch) => post<Preview>(id, 'batch/preview', data),
-  batchConfirm: (id: number, ticket: string) =>
-    post<BatchResult>(id, 'batch/confirm', { ticket, confirm_charge: true }),
+  batchConfirm: (id: number, ticket: string, monitor?: Monitor) =>
+    generateJson<BatchResult>(id, `/${id}/drafts/batch/confirm`, { ticket, confirm_charge: true }, monitor),
 }
 
 export function yuan(micro: number) {

@@ -5,10 +5,13 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.jobs import state as jobs
+from app.providers import client
+from app.providers.catalog import MAX_OUTPUT, Provider
 from app.review.models import Revision
 from app.review.read import get_run
 from app.review.service import lock_current
-from app.writing import deepseek
+from app.system.preferences import check_billing
 from app.writing import service as writing
 
 from . import prompt
@@ -83,34 +86,44 @@ class Prepared:
     estimate: int
 
 
-def prepare(db: Session, product_id: int, run_id: int, brief: Brief) -> Prepared:
+def prepare(
+    db: Session, product_id: int, run_id: int, brief: Brief, provider: Provider
+) -> Prepared:
     run, current, _ = lock_current(db, product_id, run_id, brief)
     require_xhs(current)
     messages = prompt.messages(current, run.brief["topic"], brief)
-    max_tokens = max(deepseek.MAX_OUTPUT, 256 + 512 * brief.count)
-    estimate = deepseek.estimate(messages, max_tokens=max_tokens)
+    max_tokens = max(MAX_OUTPUT, 256 + 512 * brief.count)
+    estimate = provider.estimate(messages, max_tokens=max_tokens)
     return Prepared(product_id, run_id, brief, messages, max_tokens, estimate)
 
 
-def generate(db: Session, item: Prepared, settings: Settings) -> Suggestion:
+def generate(
+    db: Session, item: Prepared, settings: Settings, *, job_id: int | None = None
+) -> Suggestion:
     # Serialize with writing reservations. Release the lock before waiting for the model.
     _, current, _ = lock_current(db, item.product_id, item.run_id, item.brief)
     require_xhs(current)
+    check_billing(db, settings)
     now = writing.timestamp()
     writing.check_budget(writing.budget(db, settings, now), item.estimate)
+    if job_id:
+        jobs.dispatch_plan(db, job_id)
+    provider = settings.target(planning=True)
     charge = PlanCharge(
-        revision_id=current.id, created_at=now, model=deepseek.MODEL, cost_micro=item.estimate
+        revision_id=current.id, created_at=now, model=provider.record_name, cost_micro=item.estimate
     )
     db.add(charge)
     db.commit()
 
-    result = deepseek.complete(settings.deepseek_key, item.messages, max_tokens=item.max_tokens)
+    result = client.complete(provider, item.messages, max_tokens=item.max_tokens)
     if result.usage:
         charge.input_tokens = result.usage.prompt_tokens
         charge.output_tokens = result.usage.completion_tokens
-        charge.cost_micro = result.usage.cost
+        charge.cost_micro = result.usage.cost(provider)
         db.commit()
     note = "已按回执估算用量。" if result.usage else "无用量回执，保留预算预留。"
+    if provider.local:
+        note = "本机推理未计入云端费用。"
     pages = (
         prompt.parse(result.body, item.brief.count) if result.body and not result.error else None
     )

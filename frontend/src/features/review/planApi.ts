@@ -1,4 +1,6 @@
 import { request } from '../../shared/api'
+import { generateJson, type Monitor } from '../jobs/api'
+import type { ProviderInfo } from '../providers/types'
 import type { Preview } from '../writing/api'
 import type { Card, Manuscript } from './api'
 import type { Shape } from './coverApi'
@@ -11,7 +13,7 @@ export type PlanPage = {
   points?: string[]
 }
 export type Plan = { version: number; shape: Shape; style: string; pages: PlanPage[]; brand?: Brand }
-export type Planning = { enabled: boolean; plan: Plan | null }
+export type Planning = { enabled: boolean; provider?: ProviderInfo; plan: Plan | null }
 export type Suggestion = {
   pages: PlanPage[]
   model: string
@@ -50,8 +52,8 @@ export const planning = {
   preview: (product: number, card: Card, count: number, style: string) =>
     post<Preview>(product, card, 'preview', { ...expected(card), count, style }),
 
-  confirm: (product: number, card: Card, ticket: string) =>
-    post<Suggestion>(product, card, 'confirm', { ticket, confirm_charge: true }),
+  confirm: (product: number, card: Card, ticket: string, monitor?: Monitor) =>
+    generateJson<Suggestion>(product, path(product, card) + '/plan/confirm', { ticket, confirm_charge: true }, monitor),
 
   adopt(product: number, card: Card, pages: RenderedPage[], version: number, replace: boolean) {
     const body = new FormData()

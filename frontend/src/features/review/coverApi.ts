@@ -1,4 +1,5 @@
 import { request, responseFor } from '../../shared/api'
+import { generate } from '../jobs/api'
 import type { Caption, Card, Manuscript } from './api'
 
 export const MAX_IMAGES = 9
@@ -46,10 +47,9 @@ export const covers = {
   status: (product: number, id: number, signal: AbortSignal) =>
     request<Installation>(scope(product, id) + '/cover/status', { signal }),
 
-  async generate(product: number, card: Card, prompt: string, shape: Shape) {
-    const response = await responseFor(scope(product, card.id) + '/cover/generate',
-      json({ ...expected(card), prompt, shape }))
-    return response.blob()
+  generate(product: number, card: Card, prompt: string, shape: Shape) {
+    return generate(product, scope(product, card.id) + '/cover/generate',
+      { ...expected(card), prompt, shape }, response => response.blob())
   },
 
   async original(product: number, card: Card, signal: AbortSignal, position = 1) {

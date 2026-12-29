@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
-  Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Menu,
-  Moon, PenLine, Plus, Send, Sun, Trees, UsersRound, X,
+  Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig,
+  ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, Trees, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
 import { AsyncView } from './shared/AsyncView'
@@ -13,9 +13,17 @@ import { Workbench } from './features/review/Workbench'
 import { ReviewPage } from './features/review/ReviewPage'
 import { Publishing } from './features/publishing/Publishing'
 import { Accounts } from './features/accounts/Accounts'
+import { Jobs } from './features/jobs/Jobs'
+import { Settings } from './features/settings/Settings'
+import { LogCenter } from './features/logs/LogCenter'
+import { logLink } from './features/logs/api'
+import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
 
-const routes = { board: '', queue: '#review', writer: '#write', accounts: '#accounts', publish: '#publish', library: '#library', history: '#history' }
+const routes = {
+  board: '', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
+  publish: '#publish', library: '#library', history: '#history', settings: '#settings',
+}
 type Page = keyof typeof routes | number
 
 // Old single-ID links resolve within the selected product.
@@ -24,6 +32,7 @@ function reviewLink() {
 }
 
 function currentView(): Page {
+  if (logLink()) return 'settings'
   const match = reviewLink()
   if (match) return Number(match[2])
   return (Object.keys(routes) as (keyof typeof routes)[]).find(k => routes[k] === location.hash) ?? 'board'
@@ -39,7 +48,15 @@ function allowLeave(editing: boolean) {
 }
 
 export function App() {
-  return <AsyncView load={api.products}>{products => <Workspace initial={products} />}</AsyncView>
+  return <AsyncView load={api.products} fallback={(message, retry) =>
+    <main className="content settings">
+      <div className="page-heading">
+        <div><h1>工作区加载失败</h1><p role="alert">{message}</p></div>
+        <button className="button" onClick={retry}>重新连接</button>
+      </div>
+      <LogCenter job={logLink()?.[1]} />
+    </main>
+  }>{products => <Workspace initial={products} />}</AsyncView>
 }
 
 function Workspace({ initial }: { initial: Product[] }) {
@@ -51,6 +68,7 @@ function Workspace({ initial }: { initial: Product[] }) {
     return initial.find(p => p.id === saved)?.id ?? initial[0]?.id ?? 0
   })
   const [view, setView] = useState(currentView)
+  const [settingsVisit, revisitSettings] = useState(0)
   const [source, setSource] = useState<Seed>()
   const [publishItem, setPublishItem] = useState<string>()
   const [editing, setEditing] = useState(false)
@@ -63,17 +81,19 @@ function Workspace({ initial }: { initial: Product[] }) {
   })
   const missingProduct = typeof view === 'number' && !!reviewLink()?.[1] && !products.some(p => p.id === selected)
   const current = products.find(p => p.id === selected) ?? (missingProduct ? undefined : products[0])
+  const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
-    { library: '产品资料', history: '版本记录', writer: 'AI 写稿', board: '工作台', queue: '审核中心', accounts: '账号中心', publish: '发布中心' }[view]
+    { library: '产品资料', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
+      queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('mf.theme', dark ? 'dark' : 'light')
   }, [dark])
   useEffect(() => {
-    document.title = [title, current?.name, 'MarketFlow'].filter(Boolean).join(' · ')
+    document.title = [title, view !== 'settings' && current?.name, 'MarketFlow'].filter(Boolean).join(' · ')
     if (current) localStorage.setItem('mf.product', String(current.id))
-  }, [title, current])
+  }, [title, view, current])
   useEffect(() => {
     function followLink() {
       if (!allowLeave(editing)) {
@@ -84,7 +104,10 @@ function Workspace({ initial }: { initial: Product[] }) {
       if (linkedProduct) setSelected(Number(linkedProduct))
       setSource(undefined)
       setPublishItem(undefined)
-      setView(currentView())
+      const next = currentView()
+      setView(next)
+      if (next === 'settings' && view === next) revisitSettings(value => value + 1)
+      if (next === 'jobs' || next === 'settings') window.scrollTo(0, 0)
       setMobileNav(false)
     }
     window.addEventListener('hashchange', followLink)
@@ -95,7 +118,7 @@ function Workspace({ initial }: { initial: Product[] }) {
     if (view !== next && !allowLeave(editing)) return
     if (typeof next === 'number' && current) setSelected(current.id)
     setPublishItem(next === 'publish' ? target : undefined)
-    history.replaceState(null, '', hashFor(next, current?.id))
+    if (next !== 'settings' || view !== 'settings') history.replaceState(null, '', hashFor(next, current?.id))
     setView(next)
     setMobileNav(false)
     window.scrollTo(0, 0)
@@ -108,7 +131,7 @@ function Workspace({ initial }: { initial: Product[] }) {
 
   function switchTo(p: Product) {
     if (!allowLeave(editing)) return
-    const next = view === 'board' || view === 'queue' || view === 'accounts' || view === 'publish' ? view : 'library'
+    const next = view === 'board' || view === 'queue' || view === 'jobs' || view === 'accounts' || view === 'publish' ? view : 'library'
     setPublishItem(undefined)
     setSelected(p.id)
     setView(next)
@@ -141,6 +164,12 @@ function Workspace({ initial }: { initial: Product[] }) {
           onClick={() => navigate('board')}><LayoutDashboard />工作台</button>
         <button className="nav-item" aria-current={view === 'writer' ? 'page' : undefined}
           onClick={() => writeFrom()}><PenLine />AI 写稿</button>
+        <button className="nav-item" aria-current={view === 'jobs' ? 'page' : undefined}
+          aria-label="任务中心" aria-description={tasks.pending ? tasks.pending + ' 个任务进行中' : undefined}
+          onClick={() => navigate('jobs')}>
+          <ListChecks />任务中心
+          {!!tasks.pending && <span className="pill" id="jobs-count" aria-hidden="true">{tasks.pending}</span>}
+        </button>
         <button className="nav-item" aria-current={view === 'queue' || typeof view === 'number' ? 'page' : undefined}
           onClick={() => navigate('queue')}><ClipboardCheck />审核中心</button>
         <button className="nav-item" aria-current={view === 'publish' ? 'page' : undefined}
@@ -169,6 +198,8 @@ function Workspace({ initial }: { initial: Product[] }) {
         </div>
       </div>
       <div className="sidebar-foot">
+        <button className="nav-item" aria-current={view === 'settings' ? 'page' : undefined}
+          onClick={() => navigate('settings')}><Settings2 />系统设置</button>
         <button className="nav-item" onClick={() => { setModal('help'); setMobileNav(false) }}><CircleHelp />使用指南</button>
         <button className="nav-item" onClick={() => setDark(!dark)}>{dark ? <Sun /> : <Moon />}{dark ? '浅色模式' : '深色模式'}</button>
       </div>
@@ -178,7 +209,7 @@ function Workspace({ initial }: { initial: Product[] }) {
       <header className="topbar">
         <button className="icon mobile" aria-label="展开导航" onClick={() => setMobileNav(true)}><Menu /></button>
         <span className="crumb">{title}</span>
-        {current && <><ChevronRight className="crumb" />
+        {view !== 'settings' && current && <><ChevronRight className="crumb" />
           <strong className="truncate">{current.name}</strong>
           {current.demo && <span className="pill">虚构示例</span>}</>}
         {drawing && drawing.product === current?.id ?
@@ -187,13 +218,16 @@ function Workspace({ initial }: { initial: Product[] }) {
           </button> :
           <span className="local"><HardDrive />本机工作区</span>}
       </header>
-      {current ? <>
+      {view === 'settings' ? <Settings key={settingsVisit} guard={setEditing} /> : current ? <>
         {(view === 'board' || view === 'queue') && <Workbench key={view + current.id} product={current.id}
           queue={view === 'queue'} write={() => writeFrom()} open={navigate} />}
-        {typeof view === 'number' && <ReviewPage key={current.id + '-' + view} id={view} product={current.id}
-          back={() => navigate('queue')} open={navigate} publish={key => navigate('publish', key)} rewrite={writeFrom} guard={setEditing} />}
+        {typeof view === 'number' && <CurrentJobs.Provider value={tasks}>
+          <ReviewPage key={current.id + '-' + view} id={view} product={current.id}
+            back={() => navigate('queue')} open={navigate} publish={key => navigate('publish', key)} rewrite={writeFrom} guard={setEditing} />
+        </CurrentJobs.Provider>}
         {view === 'writer' && <Writer key={current.id} product={current} initialSource={source}
           library={() => navigate('library')} open={navigate} />}
+        {view === 'jobs' && <Jobs key={current.id} tasks={tasks} open={navigate} write={() => writeFrom()} />}
         {view === 'publish' && <Publishing key={current.id} product={current.id} initialItem={publishItem}
           review={() => navigate('queue')} accounts={() => navigate('accounts')} open={navigate} guard={setEditing} />}
         {view === 'accounts' && <Accounts key={current.id} product={current.id} />}
@@ -217,9 +251,12 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>修订已有资料时选择「添加版本」。在版本菜单中切换快照，或从「版本记录」打开历史原文。</li>
         <li>「阅读」按段落显示内容，「原文」保留 Markdown 标记。链接、图片和 HTML 仅作文字展示。</li>
         <li>在「AI 写稿」中选段，选择不同平台和稿型，同题生成的稿件可以独立审核。</li>
+        <li>在「任务中心」查看当前产品的后台进度、结果和日志。付费任务不会自动重试，取消也可能产生已发出请求的费用。</li>
+        <li>「系统设置」对整个工作区生效，可调整生成方式和预算、管理本机备份、检查数据库与版本。</li>
+        <li>遇到报错，可在「系统设置 → 运行日志」中搜索追踪号或任务编号，查看处理建议或导出诊断报告。</li>
         <li>从工作台打开稿件，核对原文，提交审核后逐份批准或退回。修改已批稿件会生成新草稿。</li>
         <li>在审核页选择「添加配图」，使用本机模型绘制或导入图片。采用、更换或移除配图都需要重新审核。</li>
-        <li>小红书稿件可打开「AI 图文策划」，用本机模板或确认费用后由 DeepSeek 拆分画面。改好每页图文后，在本机绘图并排版。</li>
+        <li>小红书稿件可打开「AI 图文策划」，用本机模板或选定的策划模型拆分画面。改好每页图文后，在本机绘图并排版。</li>
         <li>在「品牌设置」中改名称、字体和配色，用「整组智能排版」安排封面、步骤、知识卡片和总结。已有同画幅、同张数的图片可「沿用本版底图排版」。</li>
         <li>小红书稿件可「批量制图」，本机每篇最多 9 张，第一张为封面。保存顺序会产生新版，批准前须逐张确认。</li>
         <li>只有当前批准版可以复制或导出。可单独下载文案和配图，也可从小红书助手按顺序打包。</li>
@@ -227,7 +264,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>「登记笔记链接」只记录你确认已手动发布的笔记，未经平台核验。模拟和手动记录都可以单独回填数据。</li>
         <li>「账号中心」按产品记录账号和每日数据。请使用虚构示例，系统不会登录平台或发帖。</li>
       </ol>
-      <p className="form-hint">模板在本机运行，DeepSeek 需要另行配置。请核对预览中每次调用的内容和整组费用再确认。请只使用虚构资料，稿件不会对外发布。</p>
+      <p className="form-hint">模板在本机运行。可在「系统设置」为写稿和策划分别选择模型。请核对预览中的接收地址、每次调用的内容和整组费用再确认。本机推理也需确认。请只使用虚构资料，稿件不会自动发布。</p>
     </Dialog>}
   </div>
 }

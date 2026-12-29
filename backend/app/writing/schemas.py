@@ -2,6 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
+from app.providers.catalog import ProviderInfo
+
 Channel = Literal["通用", "小红书", "抖音", "B站", "微信公众号", "X"]
 Format = Literal["短帖", "短文"]
 PositiveID = Annotated[int, Field(gt=0, le=2**63 - 1)]
@@ -101,6 +103,7 @@ class Budget(BaseModel):
 
 class Desk(BaseModel):
     enabled: bool
+    provider: ProviderInfo
     budget: Budget
     drafts: list[DraftInfo]
 
@@ -108,6 +111,7 @@ class Desk(BaseModel):
 class Preview(BaseModel):
     ticket: str
     model: str
+    provider: ProviderInfo
     messages: list[dict[str, str]]
     estimate_micro: int
     budget: Budget

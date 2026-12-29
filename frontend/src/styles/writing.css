@@ -42,8 +42,12 @@
 .compose-actions .error {margin-bottom:10px}
 .budget-note {font-size:12px;padding:10px 12px;background:var(--subtle);color:var(--copy);border-radius:9px;gap:4px 12px;font-variant-numeric:tabular-nums}
 .review-cost {gap:12px}
+.review-cost .form-actions {flex-wrap:wrap}
+.review-cost .model-target {display:grid;gap:4px;padding:12px;border:1px solid var(--edge);border-radius:9px;font-size:13px}
+.model-target code {color:var(--green);font-family:Consolas,monospace;user-select:all}
+.model-target small {font-variant-numeric:tabular-nums}
 .review-cost summary {cursor:pointer;font-weight:600}
-.review-cost pre {font-family:inherit;font-size:13px;line-height:1.7;max-height:225px;overflow:auto;padding:12px;margin-top:8px;border-radius:8px;background:var(--subtle)}
+.review-cost pre {font-family:inherit;font-size:13px;line-height:1.7;max-height:225px;overflow:auto;padding:12px;margin-top:8px;border-radius:8px;background:var(--subtle);white-space:pre-wrap}
 .consent {align-items:flex-start;cursor:pointer}
 .consent input:not([hidden]) {accent-color:var(--button);flex:none;width:16px;height:16px;margin:3px 0}
 .draft-reader {padding:26px clamp(20px,3vw,42px);display:grid;gap:14px}

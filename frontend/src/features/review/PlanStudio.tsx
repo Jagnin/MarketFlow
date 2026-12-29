@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Images, LoaderCircle, Pause, RotateCw, Save } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
+import { jobs } from '../jobs/api'
+import { useJobMonitor } from '../jobs/useJobMonitor'
+import { localModel, modelLabel } from '../providers/labels'
 import { ReviewCost } from '../writing/ReviewCost'
 import { yuan, type Preview } from '../writing/api'
 import type { Card, Manuscript, Snapshot } from './api'
 import { hasReviewNotes } from './checks'
-import { covers, type Installation } from './coverApi'
+import { covers, MAX_IMAGES, type Installation } from './coverApi'
 import { arrange, brandProblem, snapshot, type Brand, type BrandSettings } from './brand'
 import { BrandBar } from './BrandBar'
 import { useDrawing } from './drawing'
-import { planning, type Plan, type Planning } from './planApi'
+import { planning, type Plan, type Planning, type Suggestion } from './planApi'
 import { DEFAULT_STYLE, localPlan, pageProblem, resizePlan, styleProblem } from './planDrawing'
 import { PlanFields } from './PlanFields'
+import { JobResults } from './JobResults'
 import { usePlanArt } from './usePlanArt'
 
 type Props = {
@@ -24,7 +28,7 @@ type Props = {
 }
 type Setup = { workspace: Planning; local: Installation; defaults: BrandSettings }
 type StyledPlan = Plan & { brand: Brand }
-type Operation = 'preview' | 'confirm' | 'save' | 'adopt' | 'draw' | 'reuse' | 'defaults'
+type Operation = 'preview' | 'confirm' | 'resume' | 'save' | 'adopt' | 'draw' | 'reuse' | 'defaults'
 
 export function PlanStudio(props: Props) {
   const { product, card } = props
@@ -63,6 +67,7 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
   const [current, select] = useState(0)
   const [replace, consent] = useState(false)
   const [preview, setPreview] = useState<Preview>()
+  const monitor = useJobMonitor()
   const [receipt, setReceipt] = useState('')
   const [error, warn] = useState('')
   const [operation, work] = useState<Operation>()
@@ -82,6 +87,8 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
   const making = operation === 'draw' || operation === 'reuse'
   const unsaved = dirty || art.hasPreview
   const ready = art.ready.length + ' / ' + pages.length
+  const planner = workspace.provider
+  const plannerName = workspace.enabled ? (planner?.name ?? 'DeepSeek') : 'AI'
 
   useEffect(() => {
     if (!busy && !unsaved) return
@@ -116,8 +123,21 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
     return stored.version
   }
 
-  async function run(action: Operation) {
+  function applySuggestion(result: Suggestion, receipt: string) {
+    if (!result.pages?.length || result.pages.length > MAX_IMAGES || result.pages.some(pageProblem)) {
+      throw new Error('策划建议不完整，已保留当前方案。')
+    }
+    const pages = arrange(result.pages)
+    setReceipt(receipt)
+    art.clear()
+    edit({ pages })
+    select(0)
+  }
+
+  async function run(action: Operation, jobId?: number) {
     if (lock.current) return
+    if (action === 'resume' && !window.confirm('载入任务 #' + jobId +
+      ' 的建议将替换所有逐页内容，并清空未采用的配图预览。保存前不会修改本机方案。确定载入？')) return
     lock.current = true
     work(action)
     warn('')
@@ -125,12 +145,16 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
       if (action === 'preview') {
         setPreview(await planning.preview(product, card, pages.length, style))
       } else if (action === 'confirm' && preview) {
-        const result = await planning.confirm(product, card, preview.ticket)
-        setReceipt(result.model + (result.input_tokens === null || result.output_tokens === null
-          ? ' · 用量待核对，预留 ' + yuan(preview.estimate_micro) : ' · 本次估算 ' + yuan(result.cost_micro)))
-        art.clear()
-        edit({ pages: arrange(result.pages) })
-        select(0)
+        const watch = monitor.start()
+        const result = await planning.confirm(product, card, preview.ticket, watch)
+        if (watch.signal.aborted) return
+        const amount = result.input_tokens === null || result.output_tokens === null
+          ? '用量待核对，预留 ' + yuan(preview.estimate_micro) : '本次估算 ' + yuan(result.cost_micro)
+        applySuggestion(result, modelLabel(result.model) + ' · ' + (localModel(result.model) ? '本机推理' : amount))
+      } else if (action === 'resume' && jobId !== undefined) {
+        const { signal } = monitor.start()
+        const result: Suggestion = await (await jobs.result(product, jobId, signal)).json()
+        if (!signal.aborted) applySuggestion(result, '已载入任务 #' + jobId + ' 的建议 · ' + modelLabel(result.model))
       } else if (action === 'defaults') {
         setStandard(await planning.defaults(product, { ...snapshot(brand), version: standard.version }))
       } else if (action === 'draw' || action === 'reuse') {
@@ -143,15 +167,18 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
         const selected = await persist()
         saved(await planning.adopt(product, card, art.ready, selected, replace))
       }
-    } catch (err) { warn((err as Error).message) }
-    finally {
+    } catch (err) {
+      if (action !== 'confirm' || (err as Error).name !== 'AbortError') warn((err as Error).message)
+    } finally {
+      if (action === 'confirm' || action === 'resume') monitor.finish()
       if (action === 'confirm') setPreview(undefined)
       work(undefined)
       lock.current = false
     }
   }
 
-  if (preview) return <ReviewCost planning preview={preview} busy={busy}
+  if (preview) return <ReviewCost planning preview={preview} busy={busy} job={monitor.job}
+    background={() => { monitor.detach(); setReceipt('已转入后台 · 可在任务中心预览') }}
     close={() => setPreview(undefined)} confirm={() => run('confirm')} />
 
   return <Dialog title="AI 图文策划" close={dismiss} busy={busy}>
@@ -164,15 +191,19 @@ function Workspace({ product, card, item, close, saved, workspace, local, defaul
       </div>
       {card.latest !== card.number && <p className="source-change">本稿基于资料 v{card.number}，最新为 v{card.latest}。请先核对事实。</p>}
       {hasReviewNotes(item.body) && <p className="source-change">正文仍有待办标记，请先核对并清理内部批注。</p>}
+      <JobResults product={product} card={card} kind="plan" busy={busy} load={id => run('resume', id)} />
       <BrandBar busy={busy} pages={pages} brand={brand} defaults={standard} update={brand => edit({ brand })}
         save={() => run('defaults')} arrangeAll={() => edit({ pages: arrange(pages) })} />
-      <PlanFields busy={busy} enabled={workspace.enabled} pages={pages} style={style} shape={shape} brand={brand}
+      <PlanFields busy={busy} enabled={workspace.enabled} providerName={plannerName}
+        pages={pages} style={style} shape={shape} brand={brand}
         source={art.sources[current]}
         current={current} drawing={art.drawing} select={select} images={art.images}
         restyle={style => edit({ style })} reshape={shape => edit({ shape })} resize={resize}
         change={page => edit({ pages: pages.map((p, i) => i === current ? page : p) })}
         preview={() => run('preview')} />
-      {!workspace.enabled && <small>DeepSeek 未启用。可在本机编辑和保存方案。</small>}
+      {workspace.enabled && planner && <small>策划使用 {planner.name} · {planner.model}。
+        {planner.local ? '确认后才调用本机模型。' : '请在预览中核对接收地址、稿件内容和费用。'}</small>}
+      {!workspace.enabled && <small>策划模型未启用。可在本机编辑和保存方案，或在「系统设置」选择策划模型。</small>}
       {!local.installed && <small>{local.enabled ? '未检测到完整的本地绘图模型。' : '本机绘图已关闭。'}仍可策划图文。</small>}
       {replacing && !!art.needsArt && !making && <div className="reuse-row">
         <button className="button small" disabled={busy || !!problem || !reusable} onClick={() => run('reuse')}>

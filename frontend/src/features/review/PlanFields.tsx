@@ -10,6 +10,7 @@ import { PlanPreview } from './PlanPreview'
 type Props = {
   busy: boolean
   enabled: boolean
+  providerName: string
   pages: PlanPage[]
   brand: Brand
   source?: Blob
@@ -67,7 +68,7 @@ export function PlanFields(props: Props) {
         <input aria-label="整组画面风格" disabled={busy} value={style} onChange={e => props.restyle(e.target.value)} />
       </label>
       <button className="button" disabled={busy || !enabled || !!styleProblem(style)}
-        onClick={props.preview}><Sparkles />预览 DeepSeek 策划请求</button>
+        onClick={props.preview}><Sparkles />预览 {props.providerName} 策划请求</button>
     </div>
     <div className="plan-work">
       <div className="plan-index">

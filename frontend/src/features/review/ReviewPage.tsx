@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Check, Copy as CopyIcon, Download, FilePenLine, ImageDown, PenLine, Send } from 'lucide-react'
 import { AsyncView } from '../../shared/AsyncView'
 import { Dialog } from '../../shared/Dialog'
+import { modelLabel } from '../providers/labels'
 import { type Seed } from '../writing/Writer'
 import { Channel } from './Workbench'
 import { ChangeSource, Evidence, Timeline } from './Evidence'
@@ -113,7 +114,7 @@ function Editor({ initial, product, back, open, publish, rewrite, guard }: Props
       <section className="panel manuscript">
         <div className="writing-row">
           <h2><FilePenLine />{edit ? '编辑稿件' : '稿件正文'}</h2>
-          <small>{card.model === 'mock' ? '本地模板起草' : 'DeepSeek 起草'} · {Array.from(edit?.body ?? item.body).length} 字</small>
+          <small>{modelLabel(card.model)} 起草 · {Array.from(edit?.body ?? item.body).length} 字</small>
         </div>
         {card.reason && <div className="return-note">退回原因　{card.reason}</div>}
         {edit ? <CopyFields multi={item.images.length > 1} value={edit} update={setEdit} disabled={busy} /> :

@@ -16,7 +16,8 @@ from test_writing import upstream as upstream
 
 from app.config import ROOT, Settings
 from app.planning.models import PlanCharge
-from app.writing import confirmations, deepseek
+from app.providers.catalog import DEEPSEEK, MAX_OUTPUT
+from app.writing import confirmations
 from app.writing.models import DraftRun
 
 BOARD = writing.ROOT + "/review"
@@ -146,7 +147,7 @@ def test_exact_charged_request_and_only_a_suggestion(client, upstream):
     assert result.status_code == 200
     assert result.json() == {
         "pages": [COVER, PAGE],
-        "model": deepseek.MODEL,
+        "model": DEEPSEEK.model,
         "cost_micro": 740,
         "input_tokens": 170,
         "output_tokens": 50,
@@ -154,14 +155,14 @@ def test_exact_charged_request_and_only_a_suggestion(client, upstream):
     assert confirm(client, q).status_code == 409
     [request] = upstream["calls"]
     assert json.loads(request.content) == {
-        "model": deepseek.MODEL,
+        "model": DEEPSEEK.model,
         "messages": q["messages"],
         "thinking": {"type": "disabled"},
         "max_tokens": q["max_tokens"],
         "stream": False,
     }
-    assert q["max_tokens"] > deepseek.MAX_OUTPUT
-    assert q["estimate_micro"] == deepseek.estimate(q["messages"], max_tokens=q["max_tokens"])
+    assert q["max_tokens"] > MAX_OUTPUT
+    assert q["estimate_micro"] == DEEPSEEK.estimate(q["messages"], max_tokens=q["max_tokens"])
     assert client.get(PLAN).json()["plan"] == original
     assert client.get(BOARD).json()["estimated_micro"] == 740
     assert client.get("/api/products/2/review").json()["estimated_micro"] == 0

@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { BookOpen, FileText, PenLine } from 'lucide-react'
 import { dateText } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
+import { localModel, modelLabel } from '../providers/labels'
 import { writing, yuan, type Draft, type DraftInfo } from './api'
 
 type Props = {
@@ -42,15 +43,15 @@ function DraftReader({ draft: d, open }: { draft: Draft; open: () => void }) {
   return <div className="draft-reader">
     <div className="writing-row">
       <span className="pill">生成时的原稿</span>
-      <small>{d.model === 'mock' ? '本地模板 · 未调用 AI' : d.model}</small>
+      <small>{d.model === 'mock' ? '本地模板 · 未调用 AI' : modelLabel(d.model)}</small>
       <button className="button primary small" onClick={open}>打开当前稿件</button>
     </div>
     <h2>{d.topic}</h2>
     <div className="metadata">{d.channel} · {d.kind} · 写给{d.audience}</div>
     <div className="draft-body">{d.body}</div>
-    {d.model !== 'mock' && <p className="muted">{d.input_tokens === null
-      ? '无用量回执，保留预算 ' + yuan(d.cost_micro)
-      : '输入 ' + d.input_tokens + ' / 输出 ' + d.output_tokens + ' token · 按高峰价估算 ' + yuan(d.cost_micro)}
+    {d.model !== 'mock' && <p className="muted">{d.input_tokens === null || d.output_tokens === null
+      ? localModel(d.model) ? '本机推理 · 未返回用量' : '无用量回执，保留预算 ' + yuan(d.cost_micro)
+      : '输入 ' + d.input_tokens + ' / 输出 ' + d.output_tokens + ' token · 费用估算 ' + yuan(d.cost_micro)}
     </p>}
     <div className="sources">
       <h3><BookOpen />写稿依据</h3>

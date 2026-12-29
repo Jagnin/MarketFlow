@@ -19,8 +19,8 @@ export function limitation(text: string) {
   return /不支持|暂不|仅限|仅支持|不能|不提供|不允许|不得|不可用|上限|不适用/.test(text)
 }
 
-export async function responseFor(path: string, options: RequestInit = {}): Promise<Response> {
-  const response = await fetch('/api/products' + path, {
+export async function apiResponse(path: string, options: RequestInit = {}): Promise<Response> {
+  const response = await fetch('/api' + path, {
     ...options,
     headers: { 'X-MarketFlow': '1', ...options.headers },
   }).catch(error => {
@@ -29,9 +29,17 @@ export async function responseFor(path: string, options: RequestInit = {}): Prom
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new Error(typeof body?.detail === 'string' ? body.detail : '请求失败，请刷新后重试。')
+    const message = typeof body?.detail === 'string' ? body.detail : '请求失败，请刷新后重试。'
+    const header = response.headers.get('X-MarketFlow-Trace')
+    const traceId = header && /^[0-9a-f]{16}$/.test(header) ? header : undefined
+    const detail = traceId ? message + '（追踪号 ' + traceId + '）' : message
+    throw Object.assign(new Error(detail), { status: response.status, traceId })
   }
   return response
+}
+
+export function responseFor(path: string, options?: RequestInit) {
+  return apiResponse('/products' + path, options)
 }
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {

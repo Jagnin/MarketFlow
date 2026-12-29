@@ -317,9 +317,14 @@ def test_budget_periods(live, monkeypatch, upstream):
 
 
 def test_atomic_reservations_and_replay(live, upstream):
-    first, second = preview(live), preview(live)
+    previous = preview(live)
     state = live.app.state
-    state.settings = replace(state.settings, daily_budget=first["estimate_micro"])
+    state.settings = replace(state.settings, daily_budget=previous["estimate_micro"])
+    # A change to the host limit invalidates any earlier consent. Race two
+    # fresh tickets under a limit that covers exactly one full reservation.
+    assert confirm(live, previous).status_code == 409
+    assert not upstream["calls"]
+    first, second = preview(live), preview(live)
     started, finish = Event(), Event()
 
     def wait_for_second(request):

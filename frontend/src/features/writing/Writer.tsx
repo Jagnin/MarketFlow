@@ -2,6 +2,7 @@ import { useCallback, useState, type SubmitEvent } from 'react'
 import { FilePenLine, Files, FolderOpen, LoaderCircle, PenLine, Sparkles } from 'lucide-react'
 import { api, type DocumentInfo, type Imported, type Product } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
+import { useJobMonitor } from '../jobs/useJobMonitor'
 import { writing, type Desk, type BatchResult, type Preview, type Selection, type Target } from './api'
 import { SourcePicker } from './SourcePicker'
 import { BudgetNote, ReviewCost, SetupGuide } from './ReviewCost'
@@ -42,11 +43,14 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
   const [extras, setExtras] = useState<Target[]>([])
   const targets = [{channel: data.channel, kind: data.kind}, ...extras]
   const duplicate = new Set(targets.map(t => t.channel + t.kind)).size !== targets.length
-  const [live, setLive] = useState(initial.enabled)
+  const [useAI, setUseAI] = useState(initial.enabled)
+  const live = useAI && desk.enabled
+  const providerName = desk.enabled ? (desk.provider?.name ?? 'DeepSeek') : 'AI 模型'
   const [setup, setSetup] = useState(false)
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const monitor = useJobMonitor()
 
   function change(patch: Partial<Selection>) {
     setData(d => ({ ...d, ...patch }))
@@ -74,14 +78,16 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
       const batch = { topic, audience, document_id, number, blocks, targets }
       if (live) {
         setPreview(extras.length ? await writing.batchPreview(product.id, batch) : await writing.preview(product.id, data))
-      } else if (extras.length) {
-        saved(await writing.batchTemplate(product.id, batch))
       } else {
-        saved({drafts: [await writing.template(product.id, data)], error: '', skipped: 0})
+        const watch = monitor.start()
+        const result = extras.length ? await writing.batchTemplate(product.id, batch, watch)
+          : { drafts: [await writing.template(product.id, data, watch)], error: '', skipped: 0 }
+        if (!watch.signal.aborted) saved(result)
       }
     } catch (err) {
       setError((err as Error).message)
     } finally {
+      monitor.finish()
       setBusy(false)
     }
   }
@@ -89,17 +95,20 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
   async function confirm() {
     if (!preview || busy) return
     setBusy(true)
+    const watch = monitor.start()
     try {
-      if (preview.additional?.length) saved(await writing.batchConfirm(product.id, preview.ticket))
-      else saved({ drafts: [await writing.confirm(product.id, preview.ticket)], error: '', skipped: 0 })
+      const result = preview.additional?.length ? await writing.batchConfirm(product.id, preview.ticket, watch)
+        : { drafts: [await writing.confirm(product.id, preview.ticket, watch)], error: '', skipped: 0 }
+      if (!watch.signal.aborted) saved(result)
     } catch (err) {
-      setError((err as Error).message + ' 如不确定是否已生成，请先刷新检查生成记录。')
+      if (!watch.signal.aborted) setError((err as Error).message + ' 再次提交前请先核对任务和生成记录。')
     } finally {
       try {
-        setDesk(await writing.desk(product.id))
+        if (!watch.signal.aborted) setDesk(await writing.desk(product.id, watch.signal))
       } catch {
         setError(prev => prev + ' 预算数据未更新，请刷新页面。')
       }
+      monitor.finish()
       setBusy(false)
       setPreview(undefined)
     }
@@ -141,22 +150,25 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
           <div className="writing-row">
             <strong>生成方式</strong>
             <div className="segmented">
-              <button type="button" aria-pressed={!live} onClick={() => { setLive(false); setError('') }}>本地模板</button>
-              <button type="button" aria-pressed={live}
-                onClick={() => { if (desk.enabled) { setLive(true); setError('') } else setSetup(true) }}>DeepSeek</button>
+              <button type="button" disabled={busy} aria-pressed={!live} onClick={() => { setUseAI(false); setError('') }}>本地模板</button>
+              <button type="button" disabled={busy} aria-pressed={live}
+                onClick={() => { if (desk.enabled) { setUseAI(true); setError('') } else setSetup(true) }}>{providerName}</button>
             </div>
           </div>
           {live ? <>
-            <p className="muted">DeepSeek Flash · 付费生成，确认后才会外发。</p>
-            <BudgetNote budget={desk.budget} />
-            <div><button type="button" className="setup-link" onClick={() => setSetup(true)}>验证密钥</button></div>
+            <p className="muted">{desk.provider?.model ?? 'DeepSeek Flash'} · {desk.provider?.local
+              ? '确认后调用本机服务，平台按零元记录。' : '付费生成，确认后才会外发。'}</p>
+            {!desk.provider?.local && <BudgetNote budget={desk.budget} />}
+            <div><button type="button" disabled={busy} className="setup-link" onClick={() => setSetup(true)}>模型配置与验证</button></div>
           </> : <p className="muted">用平台模板整理选段，不调用 AI，不产生费用。
-            {!desk.enabled && <button type="button" className="setup-link" onClick={() => setSetup(true)}>如何启用 DeepSeek</button>}
+            {!desk.enabled && <button type="button" disabled={busy} className="setup-link" onClick={() => setSetup(true)}>如何启用模型</button>}
           </p>}
         </div>
       </section>
       <SourcePicker docs={docs} product={product.id} data={data} change={change} />
       <div className="compose-actions panel">
+        {!preview && monitor.job && <small role="status">任务 #{monitor.job.id} · {monitor.job.message}
+          {' '}可在「任务中心」查看进度。</small>}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="writing-row">
           <small>{!data.topic.trim() ? '请填写写作主题' : !data.audience.trim() ? '请填写目标读者'
@@ -168,7 +180,9 @@ function Studio({ docs, initial, product, initialSource, open }: StudioProps) {
         </div>
       </div>
     </form>}
-    {setup && <SetupGuide product={product.id} close={() => setSetup(false)} />}
-    {preview && <ReviewCost preview={preview} busy={busy} close={() => setPreview(undefined)} confirm={confirm} />}
+    {setup && <SetupGuide product={product.id} desk={desk} close={() => setSetup(false)}
+      refresh={next => { setDesk(next); setUseAI(next.enabled); setSetup(false); setError('') }} />}
+    {preview && <ReviewCost preview={preview} busy={busy} close={() => setPreview(undefined)} confirm={confirm}
+      job={monitor.job} background={() => { window.location.hash = '#jobs' }} />}
   </>
 }

@@ -5,13 +5,17 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.jobs import state as jobs
 from app.library.markdown import read_blocks
 from app.library.models import Document, Product, Version
 from app.library.service import get_version
 from app.planning.models import PlanCharge
+from app.providers import client
+from app.providers.catalog import TEMPLATE, Provider
 from app.review.models import Revision
+from app.system.preferences import check_billing
 
-from . import deepseek
+from . import prompt
 from .confirmations import Prepared
 from .models import DraftRun
 from .schemas import (
@@ -45,7 +49,9 @@ def source(db: Session, product_id: int, selection: SourceChoice) -> tuple[int, 
     return version.id, excerpts
 
 
-def prepare(db: Session, product_id: int, selection: Selection | Batch) -> tuple[Prepared, ...]:
+def prepare(
+    db: Session, product_id: int, selection: Selection | Batch, provider: Provider = TEMPLATE
+) -> tuple[Prepared, ...]:
     version_id, excerpts = source(db, product_id, selection)
     product = db.get(Product, product_id).name
     targets = (
@@ -63,8 +69,10 @@ def prepare(db: Session, product_id: int, selection: Selection | Batch) -> tuple
             channel=target.channel,
             excerpts=excerpts,
         )
-        prompt = deepseek.messages(brief)
-        result.append(Prepared(product_id, version_id, brief, prompt, deepseek.estimate(prompt)))
+        messages = prompt.messages(brief)
+        result.append(
+            Prepared(product_id, version_id, brief, messages, provider.estimate(messages))
+        )
     return tuple(result)
 
 
@@ -108,6 +116,8 @@ def budget(db: Session, settings: Settings, now: str) -> Budget:
 
 
 def check_budget(usage: Budget, estimate: int) -> None:
+    if estimate == 0:
+        return  # Local inference does not consume the shared cloud budget.
     if usage.today + estimate > usage.daily_limit:
         raise HTTPException(409, "今日可用预算不足，本次未调用模型。")
     if usage.month + estimate > usage.monthly_limit:
@@ -168,29 +178,42 @@ def create_runs(db: Session, items: tuple[Prepared, ...], model: str, now: str) 
     return runs
 
 
-def template(db: Session, items: tuple[Prepared, ...]) -> BatchResult:
+def template(db: Session, items: tuple[Prepared, ...], *, job_id: int | None = None) -> BatchResult:
     runs = create_runs(db, items, "mock", timestamp())
     for item, run in zip(items, runs, strict=True):
         save_initial(db, run, template_body(item.brief))
+    if job_id:
+        jobs.saved(db, job_id, runs)
     db.commit()
     return BatchResult(drafts=[detail(db, run) for run in runs])
 
 
-def generate(db: Session, items: tuple[Prepared, ...], settings: Settings) -> BatchResult:
+def generate(
+    db: Session, items: tuple[Prepared, ...], settings: Settings, *, job_id: int | None = None
+) -> BatchResult:
     # Reserve all selected calls atomically, then release the write lock before any I/O.
     db.execute(text("BEGIN IMMEDIATE"))
+    check_billing(db, settings)
     now = timestamp()
     check_budget(budget(db, settings, now), sum(item.estimate for item in items))
-    runs = create_runs(db, items, deepseek.MODEL, now)
+    provider = settings.target()
+    runs = create_runs(db, items, provider.record_name, now)
+    if job_id:
+        jobs.reserved(db, job_id, runs)
     db.commit()
 
     drafts = []
+    overrun = False
     for item, run in zip(items, runs, strict=True):
-        result = deepseek.complete(settings.deepseek_key, item.messages)
+        stopped = jobs.dispatch(db, job_id, runs, len(drafts), settings, overrun=overrun)
+        if stopped:
+            return BatchResult(drafts=drafts, skipped=len(runs) - len(drafts), error=stopped)
+        result = client.complete(provider, item.messages)
         if result.usage:
             run.input_tokens = result.usage.prompt_tokens
             run.output_tokens = result.usage.completion_tokens
-            run.cost_micro = result.usage.cost
+            run.cost_micro = result.usage.cost(provider)
+            overrun = run.cost_micro > item.estimate
         if result.error or not result.body:
             run.state = "failed"
             skipped = runs[len(drafts) + 1 :]
@@ -199,12 +222,16 @@ def generate(db: Session, items: tuple[Prepared, ...], settings: Settings) -> Ba
                 remaining.cost_micro = 0
             db.commit()
             note = "已按回执估算用量。" if result.usage else "无用量回执，保留预算预留。"
+            if provider.local:
+                note = "本机推理未计入云端费用。"
             return BatchResult(
                 drafts=drafts,
                 skipped=len(skipped),
                 error=f"{item.brief.channel} · {item.brief.kind}：{result.error}{note}未自动重试。",
             )
         save_initial(db, run, result.body)
+        if job_id:
+            jobs.saved(db, job_id, [run])
         db.commit()
         drafts.append(detail(db, run))
         # detail() looks up source metadata. Do not hold a connection for the next call.

@@ -1,16 +1,22 @@
 from collections import deque
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import __version__
 from .accounts.api import router as accounts_router
 from .config import DIST, Settings
-from .db import connect, migrate
+from .db import Database
+from .events.api import router as logs_router
+from .events.failures import database_failure
+from .events.http import expected_problem, observe
+from .jobs.api import router as jobs_router
+from .jobs.workspace import workspace
 from .library.api import router
 from .library.demo import seed_examples
 from .library.markdown import MAX_BYTES
@@ -23,6 +29,8 @@ from .review.covers import MAX_COVER_BYTES
 from .review.covers import router as cover_router
 from .review.lettering import router as lettering_router
 from .review.schemas import MAX_IMAGES
+from .system.api import router as system_router
+from .system.backups import router as backups_router
 from .writing.api import router as writing_router
 from .writing.confirmations import Confirmations, TicketStore
 
@@ -36,26 +44,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        engine = connect(current.data_dir)
-        try:
-            migrate(engine)
+        with workspace(current.data_dir) as local:
+            application.state.schema_version = local.schema
             if current.demo:
-                seed_examples(engine)
-            application.state.engine = engine
+                seed_examples(local.engine)
+            application.state.engine = local.engine
             application.state.settings = current
             application.state.reload_writing = settings is None
             application.state.confirmations = Confirmations()
             application.state.plan_confirmations = TicketStore[PreparedPlan]()
             application.state.art_receipts = deque(maxlen=64)
+            application.state.jobs = local.jobs
+            application.state.journal = local.journal
             yield
-        finally:
-            engine.dispose()
 
-    app = FastAPI(title="MarketFlow", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(
+        title="MarketFlow", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None
+    )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
-    @app.middleware("http")
-    async def local_requests(request: Request, call_next):
+    def check_local(request: Request):
         headers = request.headers
         origin = headers.get("origin")
         if origin and origin != f"http://{headers.get('host')}":
@@ -67,6 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not size.isdecimal() or "transfer-encoding" in headers:
                 return error(411, "请使用带文件长度的请求。")
             path = request.url.path.rstrip("/")
+            if path.startswith("/api/settings") and (len(size) > 5 or int(size) > 4096):
+                return error(413, "设置请求过大，请核对提交内容。")
             is_cover = path.endswith(("/cover", "/cover/scan", "/cover/typeset", "/cover/batch"))
             limit = MAX_COVER_BYTES if is_cover else MAX_BYTES
             if path.endswith("/cover/typeset"):
@@ -88,19 +98,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "图片不能超过 10 MiB。" if is_cover else "每份 Markdown 文件不能超过 1 MiB。",
                 )
 
-        response = await call_next(request)
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; object-src 'none'; frame-ancestors 'none'; "
-            "base-uri 'none'; form-action 'self'; connect-src 'self'; img-src 'self' blob:"
-        )
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
-        return response
+        return None
+
+    @app.middleware("http")
+    async def local_requests(request: Request, call_next):
+        return await observe(request, call_next, check_local)
+
+    app.add_exception_handler(HTTPException, expected_problem)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, _exc: RequestValidationError):
+        request.state.event_code = "validation_failed"
+        if request.url.path.startswith("/api/settings/logs"):
+            return error(422, "请核对日志筛选条件和诊断报告的导出确认。")
+        if request.url.path.startswith("/api/settings/backups"):
+            return error(422, "请确认备份操作，校验时请选择已有的备份文件。")
+        if request.url.path.startswith("/api/settings/providers/"):
+            return error(422, "请核对供应商、设置版本与查询确认。")
+        if request.url.path.startswith("/api/settings"):
+            return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
+        if "/jobs" in request.url.path:
+            return error(422, "请检查产品与任务编号。")
         if "/publishing" in request.url.path:
             fields = {err["loc"][-1] for err in _exc.errors() if err["loc"]}
             if "checked" in fields:
@@ -150,11 +168,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(409, "图文策划已变化，请刷新后核对。")
         return error(409, "资料已被改动，请刷新后重试。")
 
+    @app.exception_handler(DBAPIError)
+    async def database_error(request: Request, exc: DBAPIError):
+        code = database_failure(exc)
+        request.state.event_code = code
+        if code == "database_busy":
+            return error(503, "本地数据库正忙，请稍后刷新并核对操作结果。")
+        if code == "database_write_failed":
+            return error(503, "数据库无法写入，请检查本机磁盘空间和目录权限。")
+        if request.url.path == "/api/health" or code == "database_unavailable":
+            request.state.event_code = "database_unavailable"
+            return error(503, "本地数据库不可用，请检查数据文件和备份。")
+        return error(500, "数据库操作失败，请刷新后核对操作结果。")
+
     @app.get("/api/health")
-    def health():
+    def health(db: Database):
+        # Exercise real tables without returning user data or scanning image blobs.
+        versions = (
+            db.connection()
+            .exec_driver_sql("SELECT version_num FROM alembic_version LIMIT 2")
+            .scalars()
+            .all()
+        )
+        if versions != [app.state.schema_version]:
+            return error(503, "数据库版本异常，请检查数据文件和迁移记录。")
+        db.connection().exec_driver_sql("SELECT 1 FROM products LIMIT 1").first()
         return {"status": "ok", "app": "MarketFlow"}
 
     app.include_router(router)
+    app.include_router(system_router)
+    app.include_router(logs_router)
+    app.include_router(backups_router)
+    app.include_router(jobs_router)
     app.include_router(accounts_router)
     app.include_router(writing_router)
     app.include_router(review_router)
