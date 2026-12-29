@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .accounts.api import router as accounts_router
 from .config import DIST, Settings
+from .dashboard.api import router as dashboard_router
 from .db import Database
 from .events.api import router as logs_router
 from .events.failures import database_failure
@@ -128,6 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if request.url.path.rstrip("/").endswith("/metrics"):
                 return error(422, "请核对记录版本，单篇数据需至少填写一项非负整数。")
             return error(422, "请核对稿件、批准版本和账号信息。")
+        if "/dashboard" in request.url.path:
+            return error(422, "请检查产品编号和统计时间范围，可选近 7 天或近 30 天。")
         if "/accounts" in request.url.path:
             return error(422, "请检查平台、账号名称、日期和各项非负整数。")
         if request.url.path.rstrip("/").endswith("/brand"):
@@ -200,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(logs_router)
     app.include_router(backups_router)
     app.include_router(jobs_router)
+    app.include_router(dashboard_router)
     app.include_router(accounts_router)
     app.include_router(writing_router)
     app.include_router(review_router)

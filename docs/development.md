@@ -219,7 +219,7 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 
 本轮在 Windows 本机运行 `py -3.15 check.py`，257 个后端测试和 45 个浏览器测试通过。离线验证入口包括[供应商接口](../backend/tests/test_providers.py)、[地址、凭据与费用边界](../backend/tests/test_provider_limits.py)、[本机 HTTP 适配器](../backend/tests/test_provider_demo.py)、[设置页操作](../frontend/e2e/providers.spec.ts)和[写稿与策划确认](../frontend/e2e/provider-workflow.spec.ts)。测试使用临时配置和模拟响应，不验证真实账户、可用模型或实际账单。
 
-## Phase 6.6 工作区外观和可更换背景
+## 工作区外观和可更换背景
 
 首次打开默认使用深色模式。浏览器已有的 `mf.theme` 偏好优先，侧栏底部可切换。右上角「更换背景」在窄屏显示为图片图标。四种内置背景由 [CSS](../frontend/src/styles/background.css) 绘制，不依赖网络。
 
@@ -227,3 +227,12 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 2. [图片处理与存储](../frontend/src/features/appearance/background.ts) 在浏览器内解码 JPG、PNG、WebP，单个文件上限 10 MiB。长边超过 2560 像素时等比例缩小，以静态 WebP 保存。只保留一张自选图片，切换预设仍可选回。移除图片或恢复默认后，需要点「保存背景」才会清除已存副本。
 3. 背景与浓度写入浏览器的 IndexedDB。同一浏览器配置、同一站点和端口下的产品共用外观。更换浏览器、端口或清除站点数据后需重新设置。图片不进入后端、SQLite 备份、模型请求或稿件导出。
 4. [外观测试](../frontend/e2e/theme.spec.ts) 在临时工作区检验窄屏交互、背景持久化、取消回滚、无效文件、存储故障和网络请求。运行方法见上方「自动化测试」。
+
+## Phase 6.6 运营数据仪表盘
+
+操作说明和统计口径见[运营概览](dashboard.md)。本轮复用现有表，不增加迁移、定时器或第三方分析服务。
+
+1. [仪表盘接口](../backend/app/dashboard/api.py)先开启一次 SQLite 只读查询事务，再检查产品和计算北京时间窗口。读取期间即使后台任务完成，各面板也使用同一份快照。
+2. [内容与任务](../backend/app/dashboard/operations.py)通过最新稿件版本和最后审核事件汇总状态，将北京时间的日期边界换算成后台任务使用的 UTC 时间。写稿与策划按各自的用量回执和预留统计。
+3. [渠道查询](../backend/app/dashboard/channels.py)仅取有效账号和所选日期的日报，单独聚合发布登记。跨帖合计可能超出 JavaScript 安全整数范围，因此以十进制字符串传输。前端[统计函数](../frontend/src/features/dashboard/statistics.ts)用 BigInt 计算账号合计。
+4. [页面](../frontend/src/features/dashboard/Dashboard.tsx)按产品、天数和刷新次数区分请求，切换时丢弃旧结果。查看[接口测试](../backend/tests/test_dashboard.py)、[渠道测试](../backend/tests/test_dashboard_channels.py)、[任务与费用测试](../backend/tests/test_dashboard_operations.py)及[浏览器测试](../frontend/e2e/dashboard.spec.ts)了解边界条件。

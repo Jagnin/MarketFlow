@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
+  ChartNoAxesCombined, Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
   ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, Trees, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
@@ -13,6 +13,7 @@ import { Workbench } from './features/review/Workbench'
 import { ReviewPage } from './features/review/ReviewPage'
 import { Publishing } from './features/publishing/Publishing'
 import { Accounts } from './features/accounts/Accounts'
+import { Dashboard } from './features/dashboard/Dashboard'
 import { Jobs } from './features/jobs/Jobs'
 import { Settings } from './features/settings/Settings'
 import { LogCenter } from './features/logs/LogCenter'
@@ -22,7 +23,7 @@ import { useDrawing } from './features/review/drawing'
 import { useBackground } from './features/appearance/BackgroundPicker'
 
 const routes = {
-  board: '', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
+  board: '', dashboard: '#dashboard', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
   publish: '#publish', library: '#library', history: '#history', settings: '#settings',
 }
 type Page = keyof typeof routes | number
@@ -83,7 +84,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
     { library: '产品资料', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
-      queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
+      dashboard: '运营概览', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -130,7 +131,8 @@ function Workspace({ initial }: { initial: Product[] }) {
 
   function switchTo(p: Product) {
     if (!allowLeave(editing)) return
-    const next = view === 'board' || view === 'queue' || view === 'jobs' || view === 'accounts' || view === 'publish' ? view : 'library'
+    const next = view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
+      || view === 'accounts' || view === 'publish' ? view : 'library'
     setPublishItem(undefined)
     setSelected(p.id)
     setView(next)
@@ -162,6 +164,8 @@ function Workspace({ initial }: { initial: Product[] }) {
         <div className="nav-label">工作区</div>
         <button className="nav-item" aria-current={view === 'board' ? 'page' : undefined}
           onClick={() => navigate('board')}><LayoutDashboard />工作台</button>
+        <button className="nav-item" aria-current={view === 'dashboard' ? 'page' : undefined}
+          onClick={() => navigate('dashboard')}><ChartNoAxesCombined />运营概览</button>
         <button className="nav-item" aria-current={view === 'writer' ? 'page' : undefined}
           onClick={() => writeFrom()}><PenLine />AI 写稿</button>
         <button className="nav-item" aria-current={view === 'jobs' ? 'page' : undefined}
@@ -189,7 +193,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <div className="product-list">
           {products.map(p => <button key={p.id} className="nav-item product-item"
             aria-pressed={p.id === current?.id} onClick={() => switchTo(p)}>
-            <span className={'product-symbol color-' + (p.id % 4)}>
+            <span aria-hidden="true" className={'product-symbol color-' + (p.id % 4)}>
               {p.demo ? (p.id === 1 ? <Trees /> : <Sun />) : Array.from(p.name)[0]}
             </span>
             <span className="truncate">{p.name}</span>
@@ -233,6 +237,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         {view === 'publish' && <Publishing key={current.id} product={current.id} initialItem={publishItem}
           review={() => navigate('queue')} accounts={() => navigate('accounts')} open={navigate} guard={setEditing} />}
         {view === 'accounts' && <Accounts key={current.id} product={current.id} />}
+        {view === 'dashboard' && <Dashboard product={current.id} navigate={navigate} />}
         {(view === 'library' || view === 'history') && <Library key={current.id} product={current}
           view={view} navigate={navigate} writeFrom={writeFrom} />}
       </> : missingProduct ?
@@ -251,6 +256,7 @@ function Workspace({ initial }: { initial: Product[] }) {
       <ol className="guide">
         <li>点击右上角「更换背景」预览内置背景或选择本机图片。左下角可切换深浅模式。外观仅保存在当前浏览器。</li>
         <li>从左侧切换产品。点击「我的产品」旁的加号可新建独立资料库。</li>
+        <li>在「运营概览」查看当前产品近 7 天或 30 天的创作、账号日报、发布记录和费用。账号数据需要手动录入。</li>
         <li>选择「导入资料」，上传不超过 1 MiB 的 UTF-8 Markdown 文件，按需填写来源。</li>
         <li>修订已有资料时选择「添加版本」。在版本菜单中切换快照，或从「版本记录」打开历史原文。</li>
         <li>「阅读」按段落显示内容，「原文」保留 Markdown 标记。链接、图片和 HTML 仅作文字展示。</li>

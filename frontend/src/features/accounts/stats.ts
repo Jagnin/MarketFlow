@@ -10,7 +10,7 @@ export function period(today: string, days: number) {
 export type Totals = { views: bigint; interactions: bigint; count: number }
 export type Row = { account: Account; totals: Totals; dates: Set<string> }
 
-function daily(entry: Entry): Totals {
+export function daily(entry: Entry): Totals {
   return {
     count: 1,
     views: BigInt(entry.views),
