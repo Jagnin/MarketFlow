@@ -107,7 +107,7 @@ py -3.15 run.py --setup-only
 py -3.15 check.py
 ```
 
-[检查脚本](../check.py)依次检查依赖、Python 代码与格式，执行后端测试、TypeScript 类型检查、前端生产构建和浏览器测试。任何一步失败都会停止并返回非零状态。脚本不安装依赖，运行时会去掉应用的环境变量和自定义图片测试路径。要专门测试指定图片，请按下文的方式单独运行对应浏览器用例。
+[检查脚本](../check.py)依次检查依赖、Python 代码与格式，执行后端与发行工具测试、TypeScript 类型检查、前端生产构建和浏览器测试。任何一步失败都会停止并返回非零状态。脚本不安装依赖，运行时会去掉应用的环境变量和自定义图片测试路径。要专门测试指定图片，请按下文的方式单独运行对应浏览器用例。
 
 [Windows CI](../.github/workflows/ci.yml) 为推送到 `main`、拉取请求和手动触发准备同一组检查。它使用只读仓库权限，不需要 DeepSeek 密钥、模型权重或平台凭据。修改工作流后仍需在 GitHub Actions 中验证云端结果。
 
@@ -280,7 +280,7 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 
 ## Phase 6.11 Windows 发行工程
 
-普通用户使用[安装版](windows.md)。维护者在 Windows x64 的 Git 工作副本中准备 Python 3.15 x64、Node.js 24、Chrome、.NET Framework 4.8，再从仓库根目录运行以下命令。构建脚本用 Git 跟踪列表筛选源码，新增文件需先纳入版本管理。
+普通用户使用[安装版](windows.md)。维护者在 Windows x64 的 Git 工作副本中准备 Python 3.15 x64、Node.js 24、Chrome、.NET Framework 4.8，再从仓库根目录运行以下命令。构建脚本用 Git 跟踪列表筛选源码，新增文件需先提交。最后一条命令会实际执行安装程序，仅在隔离验收环境运行。
 
 ```powershell
 py -3.15 run.py --setup-only
@@ -298,4 +298,8 @@ py -3.15 check.py
 5. [安装包验收](../windows/verify.py)在临时中文路径运行同一安装包的隔离模式，代替真实的桌面、开始菜单和卸载注册表写入。运行阶段从 PATH 排除系统开发工具，验证冲突保护、健康检查、重新安装、配置错误和卸载保留数据。[网页验收](../windows/verify_ui.cjs)使用构建机 Chrome 打开安装版，拦截所有非本机请求并检查写稿、审核、导出及日历。首次引导截图保存在 `build/windows-welcome.png`。
 6. 正式对外发布前，另在干净的 Windows 桌面实测可见安装向导、真实快捷方式、默认浏览器、任务栏托盘和系统「已安装的应用」卸载入口。确认版本号、签名状态、更新说明、授权和随包许可。若签名或重建改变二进制，重新生成校验文件并复测。
 
-[GitHub Actions](../.github/workflows/ci.yml) 可手动运行并勾选 `windows_installer`，通过测试后将安装包与校验文件保留为候选构建产物。不会自动创建 GitHub Release。发布前请对照[更新说明](releases/0.1.0-rc.1.md)核对实际附件。不要上传构建缓存、数据库、凭据或私人截图。
+## Phase 6.12 开源规范与发行安全
+
+[发行指南](releasing.md)说明了从测试到草稿的操作。查看[工作流](../.github/workflows/ci.yml)、[版本与附件检查](../windows/release.py)、[草稿任务](../windows/draft.py)和[许可汇总](../windows/notices.py)。构建产物和 GitHub 草稿分开，公开发行需要人工确认。
+
+在项目根目录运行 `.\.venv\Scripts\python.exe -m pytest windows -q` 可单独执行[许可测试](../windows/test_notices.py)和[发行测试](../windows/test_release.py)。它们使用临时文件、虚构附件和模拟 GitHub 响应，不会安装程序或上传文件。完整检查 `py -3.15 check.py` 也包含这些用例。

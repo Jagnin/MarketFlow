@@ -147,4 +147,4 @@ MarketFlow/
 
 每阶段记录通过与未通过的用例、复现步骤和下一步。Windows 上先用 `py -0p` 查看解释器，选择经过验证的版本建立独立虚拟环境。项目依赖只装到项目环境，不改系统 Python 或现有 Anaconda 环境。
 
-后续维护者应先检查 Git 状态，再读本页和需求文档。数据库升级前先做本机备份。旧稿升级测试见 [test_review.py](../backend/tests/test_review.py)。项目所有者选定[开源许可证](https://docs.github.com/zh/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)后再添加许可文件。
+后续维护者应先检查 Git 状态，再读本页和需求文档。数据库升级前先做本机备份。旧稿升级测试见 [test_review.py](../backend/tests/test_review.py)。项目使用 [Apache-2.0](../LICENSE)，参与开发前请读[贡献指南](../CONTRIBUTING.md)。

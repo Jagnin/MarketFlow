@@ -42,6 +42,7 @@ def main() -> int:
             ],
         ),
         (ROOT, [PYTHON, "-m", "pytest", "backend", "-q"]),
+        (ROOT, [PYTHON, "-m", "pytest", "windows", "-q"]),
         (web, [npm, "run", "build"]),
         (web, [npm, "test"]),
     ]

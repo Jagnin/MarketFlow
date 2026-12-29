@@ -1,15 +1,15 @@
 # Windows 安装与使用指南
 
-适用于 MarketFlow 0.1.0-rc.1 候选版。准备一台 Windows 10 或 11 的 x64 电脑、.NET Framework 4.8 和可用的默认浏览器。首次体验可以离线完成。
+适用于 MarketFlow 0.1.0 Windows 候选版。准备一台 Windows 10 或 11 的 x64 电脑、.NET Framework 4.8 和可用的默认浏览器。首次体验可以离线完成。
 
 ## 安装
 
-1. 选择来自项目维护者的 `MarketFlow-0.1.0-rc.1-windows-x64-setup.exe`。公开发布后可以从 [GitHub Releases](https://github.com/Jagnin/MarketFlow/releases) 的附件下载。文件名以 `.exe.sha256` 结尾的是校验文件。
+1. 从 [GitHub Releases](https://github.com/Jagnin/MarketFlow/releases) 下载对应版本的 `-windows-x64-setup.exe`。同名 `.exe.sha256` 是校验文件。有版本清单时，`MarketFlow-windows-x64.json` 仅供核对版本和附件信息。请在安装前按[签名政策](code-signing.md)核对下载来源。
 2. 双击安装包。默认创建桌面快捷方式，也可取消勾选。点击「安装并启动」后等待浏览器打开本机工作台。
 3. 点击「体验松页笔记」打开虚构项目。输入主题，选择两段资料，点击生成模板草稿。可以在「工作台」逐篇打开、核对来源、修改和提审。
 4. 要为自己的主题建立资料库，选择「新建运营项目」。已跳过引导时，可在「使用指南」中重新打开，或点「运营项目」旁的加号。详见[项目与场景设置](projects.md)。
 
-候选包未进行代码签名，Windows 可能提示发布者未知。来源无法确认或校验值不一致时请停止安装。无需关闭安全软件。可在下载目录的 PowerShell 使用以下命令查看文件的 SHA-256，和维护者提供的校验值逐字比较。
+候选包未进行代码签名，Windows 可能提示发布者未知。来源无法确认或校验值不一致时请停止安装。无需关闭安全软件。可在下载目录的 PowerShell 使用以下命令查看文件的 SHA-256，和维护者提供的校验值逐字比较。请将示例文件名换成实际下载的版本。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\MarketFlow-0.1.0-rc.1-windows-x64-setup.exe

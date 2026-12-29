@@ -1,9 +1,7 @@
 """Build the Windows x64 installer from a clean staging area and pinned inputs."""
 
-import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -12,8 +10,10 @@ from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from notices import write_notices
+from notices import PROJECT_DOCUMENTS, check_documents, write_notices
 from PIL import Image, ImageDraw
+from release import check_source, check_tracked, read_template, record_build, validate_project
+from release import digest as sha
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -25,11 +25,6 @@ PYTHON = "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip
 PYTHON_SHA = "7a81e95e5d28752c0a22b3eb6511738ce22749c78d58785bcd41678477b1be50"
 NSIS = "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
 NSIS_SHA = "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
-
-
-def sha(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def unpack(url: str, digest: str, target: Path) -> None:
@@ -101,12 +96,17 @@ def copy_sources(src: Path, app: Path) -> None:
     # Deliberate allowlist: private project folders, env files and built bundles
     # in the developer's checkout must never be traversed for release payloads.
     listing = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
-    for item in listing.decode("utf-8").split("\0"):
+    tracked = listing.decode("utf-8").split("\0")
+    check_tracked(tracked)
+    missing = set(PROJECT_DOCUMENTS).difference(tracked)
+    if missing:
+        raise ValueError(f"Missing tracked release documents: {sorted(missing)}")
+    for item in tracked:
         if not item:
             continue
         if item.startswith(("backend/app/", "backend/migrations/")) and item.endswith(".py"):
             target = app / item
-        elif item.startswith("examples/") and item.endswith(".md"):
+        elif item in PROJECT_DOCUMENTS or (item.startswith("examples/") and item.endswith(".md")):
             target = app / item
         elif (
             item.startswith("frontend/src/") and item.endswith((".tsx", ".ts", ".css"))
@@ -126,17 +126,14 @@ def copy_sources(src: Path, app: Path) -> None:
             raise ValueError(f"Missing or redirected release input: {item}")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    sample = (ROOT / ".env.example").read_text("utf-8")
-    for line in sample.splitlines():
-        if re.match(r"^\s*[A-Z_]*API_KEY\s*=", line) and line.partition("=")[2].strip():
-            raise ValueError("The configuration template contains a credential")
+    sample = read_template(ROOT)
     (app / ".env.example").write_text(sample, encoding="utf-8")
     shutil.copyfile(HERE / "desktop.py", app / "desktop.py")
     if f'__version__ = "{VERSION}"' not in (app / "backend/app/__init__.py").read_text("utf-8"):
         raise ValueError("Release versions differ")
 
 
-def runtime(src: Path, app: Path) -> Path:
+def runtime(src: Path, app: Path) -> tuple[Path, set[str]]:
     embedded = app / "runtime"
     unpack(PYTHON, PYTHON_SHA, embedded)
     (embedded / "python315._pth").write_text("python315.zip\n.\npackages\n..\\backend\n", "ascii")
@@ -182,7 +179,7 @@ def runtime(src: Path, app: Path) -> Path:
     for child in site.iterdir():
         if child.name.lower() not in {"bin", "scripts", "__pycache__"}:
             child.rename(packages / child.name)
-    return packages
+    return packages, pins
 
 
 def compile_ui(frontend: Path, app: Path) -> None:
@@ -235,6 +232,7 @@ def build_native(src: Path, app: Path) -> None:
 
 
 def audit(app: Path) -> None:
+    check_documents(ROOT, app)
     banned = {".env", ".git", ".venv", "var", "node_modules", "backups", ".npmrc", "__pycache__"}
     paths = [bytes(str(p).lower(), "utf-8") for p in (Path.home(), ROOT)]
     for path in app.rglob("*"):
@@ -261,8 +259,8 @@ def package(src: Path) -> None:
     app.mkdir()
     copy_sources(src, app)
     compile_ui(src / "frontend", app)
-    packages = runtime(src, app)
-    write_notices(src / "frontend", packages, app / "THIRD-PARTY-NOTICES.txt")
+    packages, pins = runtime(src, app)
+    write_notices(src / "frontend", packages, app / "THIRD-PARTY-NOTICES.txt", pins)
     build_native(src, app)
     unpack(NSIS, NSIS_SHA, src)
     nsis = src / "nsis-3.13"
@@ -296,6 +294,11 @@ def package(src: Path) -> None:
 if __name__ == "__main__":
     if sys.platform != "win32" or sys.version_info[:2] != (3, 15) or sys.maxsize < 2**32:
         sys.exit("Build using CPython 3.15 x64 on Windows.")
+    validate_project(ROOT)
+    commit = check_source(ROOT)
     CACHE.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=CACHE.parent, prefix="package-") as folder:
         package(Path(folder))
+    if check_source(ROOT) != commit:
+        raise ValueError("Source changed during the build")
+    record_build(ROOT, commit, OUT / NAME)

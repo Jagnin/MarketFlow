@@ -1,10 +1,25 @@
-"""Collect third-party notices from the exact npm installation and staged Python wheels."""
+"""Collect and check the project documents and notices shipped with MarketFlow."""
 
 import json
+import re
 from email.parser import BytesHeaderParser
 from pathlib import Path
 
+PROJECT_DOCUMENTS = ("LICENSE", "NOTICE", "SECURITY.md", "docs/privacy.md", "docs/code-signing.md")
+THIRD_PARTY_DOCUMENTS = ("THIRD-PARTY-NOTICES.txt", "NSIS-COPYING.txt", "runtime/LICENSE.txt")
 NOTICE_NAMES = ("license", "licence", "copying", "notice", "copyright")
+
+
+def check_documents(root: Path, app: Path) -> None:
+    """Check both the staging directory and the files extracted by the installer."""
+    app = app.resolve()
+    for name in PROJECT_DOCUMENTS + THIRD_PARTY_DOCUMENTS:
+        path = app / name
+        data = path.read_bytes() if path.is_file() and path.resolve() == path else b""
+        if not data.removeprefix(b"\xef\xbb\xbf").strip():
+            raise ValueError(f"Missing, empty or redirected release document: {name}")
+        if name in PROJECT_DOCUMENTS and data != (root / name).read_bytes():
+            raise ValueError(f"Release document differs from source: {name}")
 
 
 def _frontend(frontend: Path):
@@ -30,13 +45,26 @@ def _frontend(frontend: Path):
         yield f"{name} {meta['version']}", folder, set()
 
 
-def _backend(packages: Path):
+def _wheel_id(pin: str) -> str:
+    name, version = pin.split("==")
+    return re.sub(r"[-_.]+", "-", name.lower()) + "==" + version
+
+
+def _backend(packages: Path, pins: set[str]):
+    # A missing .dist-info directory would otherwise silently skip a package.
+    remaining = {_wheel_id(pin) for pin in pins}
     for folder in sorted(packages.glob("*.dist-info")):
         with (folder / "METADATA").open("rb") as stream:
             meta = BytesHeaderParser().parse(stream)
         if not meta["Name"] or not meta["Version"]:
             raise ValueError(f"Missing package name or version: {folder.name}")
+        wheel = _wheel_id(f"{meta['Name']}=={meta['Version']}")
+        if wheel not in remaining:
+            raise ValueError(f"Unexpected or duplicate Python package: {wheel}")
+        remaining.remove(wheel)
         yield f"{meta['Name']} {meta['Version']}", folder, set(meta.get_all("License-File", []))
+    if remaining:
+        raise ValueError(f"Missing Python package metadata: {sorted(remaining)}")
 
 
 def _licenses(folder: Path, declared: set[str]) -> dict[str, str]:
@@ -58,13 +86,13 @@ def _licenses(folder: Path, declared: set[str]) -> dict[str, str]:
     return files
 
 
-def write_notices(frontend: Path, packages: Path, output: Path) -> None:
+def write_notices(frontend: Path, packages: Path, output: Path, pins: set[str]) -> None:
     """Write only distribution names, versions, relative filenames and license text."""
     sections = ["MarketFlow\nThird-party notices"]
     errors = []
     for group, distributions in (
         ("Web interface", _frontend(frontend)),
-        ("Python packages", _backend(packages)),
+        ("Python packages", _backend(packages, pins)),
     ):
         sections.append(f"{group}\n{'=' * len(group)}")
         count = 0

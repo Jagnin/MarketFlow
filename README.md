@@ -4,11 +4,13 @@ MarketFlow 是一款多平台营销工具，用 AI 辅助生成内容，发布�
 
 An AI-powered marketing automation platform with multi-agent collaboration and human-in-the-loop review.
 
+[Apache-2.0](LICENSE) · [参与贡献](CONTRIBUTING.md) · [隐私说明](docs/privacy.md) · [私密报告漏洞](SECURITY.md) · [Code signing policy](docs/code-signing.md)
+
 ## Windows 安装版
 
 **v0.1.0-rc.1 候选版** 面向 Windows 10 / 11 x64，需 .NET Framework 4.8 和默认浏览器。安装包内置运行环境，首次体验无需 Python、Node.js 或 API 密钥。
 
-1. 在 [GitHub Releases](https://github.com/Jagnin/MarketFlow/releases) 查找附带的 `MarketFlow-0.1.0-rc.1-windows-x64-setup.exe`。若尚无发行附件，可以使用下方的源码启动方式。GitHub 的「Download ZIP」只提供源码。
+1. 从 [v0.1.0-rc.1 发行页](https://github.com/Jagnin/MarketFlow/releases/tag/v0.1.0-rc.1) 下载 `MarketFlow-0.1.0-rc.1-windows-x64-setup.exe`。**此版未签名**，请先[核对 SHA-256 和来源](docs/code-signing.md)。GitHub 的「Download ZIP」只提供源码。
 2. 双击安装程序，点「安装并启动」。默认浏览器会打开本机工作台，之后可从桌面或开始菜单启动。
 3. 选择「体验松页笔记」试写第一份文稿，或新建自己的运营项目。要停止服务，请右键系统托盘中的 MarketFlow 图标，选择「安全退出」。
 
@@ -17,6 +19,8 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 ![安装版首次使用引导，展示虚构的松页笔记](docs/images/windows-first-run.png)
 
 ## 当前进度
+
+**第十二轮 · [开源与发行安全](docs/releasing.md)**　源码版本已进入 [0.1.0-rc.2 候选阶段](docs/releases/0.1.0-rc.2.md)。构建时核对版本、许可和附件，生成可对照源码提交的版本清单与中文发行说明。公开下载以 [Releases](https://github.com/Jagnin/MarketFlow/releases) 为准。应用不会在后台检查、下载或安装更新。
 
 **第十轮更新 · [运营项目与场景设置](docs/projects.md)**　可以同时管理软件、个人账号、门店和社团等不同项目。从「运营项目」搜索切换，点加号新建，点设置图标改名或调整偏好。写稿和日历会带入首选平台。原有资料、稿件、审核与排期继续沿用。
 
@@ -92,4 +96,8 @@ py -3.15 run.py
 
 公开仓库只保存代码、文档和可公开的虚构样例。不要提交实际业务资料、客户信息、运营记录、密钥、登录凭据、数据库或未经授权的素材。本地覆盖项放入被 Git 忽略的 `.env`。数据库默认保存在 `var/marketflow.sqlite3`，未加密。当前版本面向可信的本机单用户环境，没有用户登录与权限体系，请勿转发端口或暴露到公网。
 
-现阶段只使用虚构资料。任何真实费用、外部发送、平台授权或敏感资料处理都需要事先取得相应授权。开源许可证待项目所有者选定。
+现阶段只使用虚构资料。任何真实费用、外部发送、平台授权或敏感资料处理都需要事先取得相应授权。
+
+## 开源许可
+
+本项目采用 [Apache License 2.0](LICENSE)，版权与归属见 [NOTICE](NOTICE)。第三方依赖适用各自的许可。项目许可不授予对用户资料、模型权重或第三方商标的额外权利。

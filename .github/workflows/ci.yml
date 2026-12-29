@@ -11,21 +11,32 @@ on:
         type: boolean
         default: false
         required: false
+      draft_tag:
+        description: "Optional: exact vX.Y.Z-rc.N from main to prepare a GitHub draft (never publishes)"
+        type: string
+        default: ""
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: marketflow-${{ github.ref }}
-  cancel-in-progress: true
+  group: marketflow-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      build_attempt: ${{ github.run_attempt }}
+      installer: ${{ steps.review.outputs.installer }}
+      manifest: ${{ steps.review.outputs.manifest }}
+      notes: ${{ steps.review.outputs.notes }}
     env:
       PYTHONUTF8: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && (inputs.windows_installer || inputs.draft_tag != '') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +48,14 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Check version, license, notes and tracked file names
+        env:
+          DRAFT_TAG: ${{ inputs.draft_tag }}
+        run: |
+          if ($env:DRAFT_TAG -and ($env:GITHUB_REF -ne 'refs/heads/main' -or $env:GITHUB_REPOSITORY -ne 'Jagnin/MarketFlow')) {
+            throw 'Draft requests require the upstream main branch.'
+          }
+          python windows/release.py "--tag=$env:DRAFT_TAG"
       - name: Prepare locked dependencies and frontend
         run: python run.py --setup-only
       - name: Check dependencies, Python, TypeScript and Chrome workflows
@@ -47,19 +66,51 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.venv\Scripts\python.exe -m ruff format --check windows --config backend/pyproject.toml
       - name: Build Windows installer
-        if: github.event_name == 'workflow_dispatch' && inputs.windows_installer
+        if: env.CANDIDATE == 'true'
         run: .\.venv\Scripts\python.exe windows/build.py
       - name: Exercise install, launch, upgrade and uninstall
-        if: github.event_name == 'workflow_dispatch' && inputs.windows_installer
+        if: env.CANDIDATE == 'true'
         run: .\.venv\Scripts\python.exe windows/verify.py
+      - name: Prepare installer metadata and Chinese release notes
+        if: env.CANDIDATE == 'true'
+        id: review
+        run: python windows/release.py --prepare
       - name: Keep the tested Windows candidate for review
-        if: github.event_name == 'workflow_dispatch' && inputs.windows_installer
+        if: env.CANDIDATE == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MarketFlow-Windows-x64
+          name: MarketFlow-Windows-x64-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
           path: |
-            dist/windows/*-windows-x64-setup.exe
-            dist/windows/*-windows-x64-setup.exe.sha256
+            dist/windows/MarketFlow-${{ steps.review.outputs.version }}-windows-x64-setup.exe
+            dist/windows/MarketFlow-${{ steps.review.outputs.version }}-windows-x64-setup.exe.sha256
+            dist/windows/MarketFlow-windows-x64.json
+            dist/windows/release.md
+
+  draft:
+    needs: windows
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.draft_tag != '' &&
+      github.repository == 'Jagnin/MarketFlow' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /windows/draft.py
+      - name: Verify artifacts and create an unpublished prerelease draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ATTEMPT: ${{ needs.windows.outputs.build_attempt }}
+          DRAFT_TAG: ${{ inputs.draft_tag }}
+          EXE_HASH: ${{ needs.windows.outputs.installer }}
+          MANIFEST_HASH: ${{ needs.windows.outputs.manifest }}
+          NOTES_HASH: ${{ needs.windows.outputs.notes }}
+        run: python3 -I windows/draft.py

@@ -14,7 +14,9 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from build import HERE, NAME, OUT, ROOT, VERSION, audit, sha
+from release import check_source, digest, validate_installer
+
+from build import HERE, NAME, OUT, ROOT, VERSION, audit
 
 HOST = "127.0.0.1"
 
@@ -114,9 +116,9 @@ def test_locked(installer: Path, launcher: Path, env: dict[str, str]):
 def test(folder: Path):
     env = isolated(folder)
     installer = folder / NAME
+    expected = validate_installer(ROOT, check_source(ROOT), OUT / NAME)
     shutil.copyfile(OUT / NAME, installer)
-    expected = (OUT / (NAME + ".sha256")).read_text("ascii").split()[0]
-    check(sha(installer) == expected, "Installer checksum mismatch")
+    check(digest(installer) == expected, "Installer checksum mismatch")
     install = folder / "InstallTest"
     app = install / "app"
     launcher = app / "MarketFlow.exe"
@@ -166,9 +168,9 @@ def test(folder: Path):
         )
     (home / ".env").write_text("MARKETFLOW_GENERATOR=mock\nMARKETFLOW_DAILY_BUDGET=2.50\n", "ascii")
     database = home / "var/marketflow.sqlite3"
-    before = sha(database)
+    before = digest(database)
     run(installer, env, "/S", "/VERIFY")
-    check(sha(database) == before, "Upgrade modified user data")
+    check(digest(database) == before, "Upgrade modified user data")
     with server(app, env) as port:
         desk = get(port, "/api/products/1/drafts")
         check(
@@ -180,14 +182,14 @@ def test(folder: Path):
         run(launcher, env, "--smoke-test", success=False) == "ERROR config",
         "Missing configuration diagnostic",
     )
-    before = sha(database)
+    before = digest(database)
     run(install / "Uninstall.exe", env, "/S")
     for _ in range(150):
         if not install.exists():
             break
         time.sleep(0.2)
     check(not install.exists(), "Uninstaller left application files")
-    check(sha(database) == before and (home / ".env").exists(), "Uninstall modified user data")
+    check(digest(database) == before and (home / ".env").exists(), "Uninstall modified user data")
     print("Reinstall, invalid config, data retention and uninstall passed.", flush=True)
 
 
