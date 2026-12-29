@@ -11,7 +11,7 @@ from app.writing.models import DraftRun
 from app.writing.service import monthly_charges, timestamp
 
 from .models import CoverAsset, ReviewEvent, Revision, RevisionImage
-from .schemas import Board, Card, Manuscript, Snapshot, Status
+from .schemas import Board, Card, Cover, Manuscript, Snapshot, Status
 
 STATES: dict[str, Status] = {"submit": "pending", "return": "draft", "approve": "approved"}
 
@@ -121,27 +121,49 @@ def manuscript(db: Session, product_id: int, run: DraftRun) -> Manuscript:
             selectinload(Revision.pages).joinedload(RevisionImage.asset),
         )
         .where(Revision.run_id == run.id, Document.product_id == product_id)
-        .order_by(Revision.number.desc())
+        .order_by(Revision.number)
     )
-    history = [
-        Snapshot(
-            revision=rev.number,
-            created_at=rev.created_at,
-            body=rev.body,
-            title=rev.title,
-            audience=rev.audience,
-            channel=rev.channel,
-            kind=rev.kind,
-            document_id=v.document_id,
-            number=v.number,
-            latest=latest,
-            filename=v.filename,
-            source=v.source,
-            excerpts=rev.excerpts,
-            events=events[rev.id],
-            cover=cover,
-            images=([cover] if cover else []) + [page.asset for page in rev.pages],
+    # Assign keys by first appearance. Reordering or appending revisions never
+    # renumbers an old image. Neither global IDs nor image bytes leave the model.
+    seen: dict[int, Cover] = {}
+
+    def snapshot_image(asset: CoverAsset) -> Cover:
+        if asset.id not in seen:
+            seen[asset.id] = Cover(
+                image_key=len(seen) + 1,
+                mime=asset.mime,
+                origin=asset.origin,
+                width=asset.width,
+                height=asset.height,
+                size=asset.size,
+                layout=asset.layout,
+            )
+        return seen[asset.id]
+
+    history = []
+    for rev, v, latest, cover in db.execute(versions):
+        first = snapshot_image(cover) if cover else None
+        images = [first] if first else []
+        images.extend(snapshot_image(page.asset) for page in rev.pages)
+        history.append(
+            Snapshot(
+                revision=rev.number,
+                created_at=rev.created_at,
+                body=rev.body,
+                title=rev.title,
+                audience=rev.audience,
+                channel=rev.channel,
+                kind=rev.kind,
+                document_id=v.document_id,
+                number=v.number,
+                latest=latest,
+                filename=v.filename,
+                source=v.source,
+                excerpts=rev.excerpts,
+                events=events[rev.id],
+                cover=first,
+                images=images,
+            )
         )
-        for rev, v, latest, cover in db.execute(versions)
-    ]
+    history.reverse()
     return Manuscript(card=card, history=history, related=related)

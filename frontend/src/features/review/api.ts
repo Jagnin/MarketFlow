@@ -34,7 +34,16 @@ export type Caption = {
   width: number
   height: number
 }
-export type Cover = { layout: Caption[] | null; width: number; height: number; size: number; mime: string; origin: 'upload' | 'local' }
+export type Cover = {
+  /** Only identifies reuse within one manuscript's history. Never use for a download. */
+  image_key: number
+  layout: Caption[] | null
+  width: number
+  height: number
+  size: number
+  mime: string
+  origin: 'upload' | 'local'
+}
 export type Snapshot = Copy & Imported & {
   cover: Cover | null
   images: Cover[]

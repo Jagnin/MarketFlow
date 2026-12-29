@@ -12,7 +12,7 @@ import test_publishing as desk
 import test_xhs_assistant as xhs
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.art import engine
 from app.config import ROOT
@@ -78,6 +78,48 @@ def photo(client, revision, position, original=False):
 def asset_count(client):
     with client.app.state.engine.connect() as connection:
         return connection.scalar(select(func.count()).select_from(CoverAsset))
+
+
+def test_history_distinguishes_same_dimensions_reordering_and_text_edits(client, tmp_path):
+    attached = batch(client, RED, BLUE).json()
+    assert [i["image_key"] for i in attached["history"][0]["images"]] == [1, 2]
+    reordered = change(client, ORDER, order=[2, 1]).json()
+    assert reordered["history"][0]["cover"]["image_key"] == 2
+    replacement = sample.pixels(color="green")
+    replaced = set_photo(client, replacement, 2).json()
+    new, old = (v["images"][1] for v in replaced["history"][:2])
+    assert all(old[k] == new[k] for k in ("mime", "width", "height", "origin", "layout"))
+    assert old["image_key"] == 1 and new["image_key"] == 3
+    xhs.edit(client)
+    with sample.local(tmp_path) as fresh:
+        history = fresh.get(ONE).json()["history"]
+        assert [[i["image_key"] for i in v["images"]] for v in history] == [
+            [2, 3],
+            [2, 3],
+            [2, 1],
+            [1, 2],
+            [],
+        ]
+        assert photo(fresh, 3, 2) == RED
+        assert photo(fresh, 4, 2) == replacement
+
+
+def test_reading_history_keys_does_not_load_image_bytes(client):
+    assert batch(client, RED, BLUE, GOLD).is_success
+    assert change(client, ORDER, order=[3, 2, 1]).is_success
+    statements = []
+    engine = client.app.state.engine
+
+    def record(_conn, _cursor, statement, *_):
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        history = client.get(ONE).json()["history"]
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert history[0]["cover"]["image_key"] == 3
+    assert all(".data" not in s for s in statements if "cover_assets" in s)
 
 
 def test_order_review_export_and_historical_publication(client, tmp_path):

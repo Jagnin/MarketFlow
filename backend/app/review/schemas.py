@@ -120,7 +120,9 @@ Layout = Annotated[
 
 
 class Cover(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    """A displayed image. Its key only identifies reuse within this manuscript."""
+
+    image_key: PositiveID
     mime: Literal["image/png", "image/jpeg", "image/webp"]
     origin: Literal["upload", "local"]
     width: int

@@ -20,7 +20,9 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## 当前进度
 
-**第十二轮 · [开源与发行安全](docs/releasing.md)**　源码版本已进入 [0.1.0-rc.2 候选阶段](docs/releases/0.1.0-rc.2.md)。构建时核对版本、许可和附件，生成可对照源码提交的版本清单与中文发行说明。公开下载以 [Releases](https://github.com/Jagnin/MarketFlow/releases) 为准。应用不会在后台检查、下载或安装更新。
+**第十三轮 · [稿件版本对比](docs/releases/0.1.0-rc.3.md)**　在审核中心打开有两个或更多版本的稿件，点「对比版本」查看文案、写稿依据和配图的变化。可载入旧标题和正文继续编辑，保留当前资料和配图。保存后生成新草稿，需重新审核。[查看界面](docs/images/review-compare.png)
+
+**第十二轮 · [开源与发行安全](docs/releasing.md)**　构建时核对版本、许可和附件，生成可对照源码提交的版本清单与中文发行说明。公开下载以 [Releases](https://github.com/Jagnin/MarketFlow/releases) 为准。应用不会在后台检查、下载或安装更新。
 
 **第十轮更新 · [运营项目与场景设置](docs/projects.md)**　可以同时管理软件、个人账号、门店和社团等不同项目。从「运营项目」搜索切换，点加号新建，点设置图标改名或调整偏好。写稿和日历会带入首选平台。原有资料、稿件、审核与排期继续沿用。
 

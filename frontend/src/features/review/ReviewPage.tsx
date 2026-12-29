@@ -1,6 +1,6 @@
 import { imageText } from './brand'
-import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, Check, Copy as CopyIcon, Download, FilePenLine, ImageDown, PenLine, Send } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, CalendarDays, Check, Copy as CopyIcon, Download, FilePenLine, GitCompareArrows, ImageDown, PenLine, Send } from 'lucide-react'
 import type { Focus } from '../calendar/api'
 import { AsyncView } from '../../shared/AsyncView'
 import { Dialog } from '../../shared/Dialog'
@@ -12,7 +12,11 @@ import { covers, coverUrl, download } from './coverApi'
 import { hasReviewNotes, missingXhsMaterials } from './checks'
 import { ImageApproval } from './ImageApproval'
 import { CoverPanel } from './CoverPanel'
-import { actions, channels, review, statusNames, type Action, type Copy, type Manuscript, type Reference } from './api'
+import { actions, channels, review, statusNames, type Action, type Copy, type Manuscript, type Reference, type Snapshot } from './api'
+
+const RevisionCompare = lazy(() => import('./RevisionCompare').catch(() => ({
+  default: () => <p role="alert">无法加载版本对比，请确认本机服务已启动，再刷新页面。</p>,
+})))
 
 type Props = {
   product: number
@@ -35,6 +39,8 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
   const [{ card, history, related }, setData] = useState(initial)
   const item = history[0]
   const [edit, setEdit] = useState<Copy>()
+  const [baseline, compare] = useState<Snapshot>()
+  const [reused, setReused] = useState<number>()
   const [reference, setReference] = useState<Reference>()
   const [dialog, setDialog] = useState<'approve' | 'return'>()
   const [busy, setBusy] = useState(false)
@@ -56,9 +62,12 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
     return () => { guard(false); window.removeEventListener('beforeunload', leave) }
   }, [editing, guard])
 
-  function start(replace = false) {
+  function start(replace = false, previous?: Snapshot) {
+    if (previous && (busy || edit)) return
+    if (!edit) setReused(previous?.revision)
     setEdit(current => current ?? {
-      title: item.title, body: item.body, audience: item.audience, kind: item.kind, channel: item.channel,
+      title: (previous ?? item).title, body: (previous ?? item).body,
+      audience: item.audience, kind: item.kind, channel: item.channel,
     })
     if (replace) setReference({ document_id: item.document_id, number: item.latest, blocks: [] })
     notify('')
@@ -106,6 +115,8 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
       <button className="button small" aria-label="返回审核中心" onClick={back}><ArrowLeft />审核中心</button>
       <span>选题 #{card.topic_id} · 稿件 #{card.id} · v{card.revision}</span>
       <span className={'badge ' + card.status}>{statusNames[card.status]}</span>
+      {!editing && history.length > 1 && <button className="button small" disabled={busy}
+        onClick={() => compare(history[1])}><GitCompareArrows />对比版本</button>}
       {!editing && <button className="button small" disabled={busy}
         onClick={() => schedule({ run: card.id, revision: card.revision })}><CalendarDays />稿件排期</button>}
     </div>
@@ -121,7 +132,8 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
           <small>{modelLabel(card.model)} 起草 · {Array.from(edit?.body ?? item.body).length} 字</small>
         </div>
         {card.reason && <div className="return-note">退回原因　{card.reason}</div>}
-        {edit ? <CopyFields multi={item.images.length > 1} value={edit} update={setEdit} disabled={busy} /> :
+        {edit && reused && <p className="source-change" role="status">已载入 v{reused} 的标题和正文，尚未保存。请核对文案与写稿依据、配图是否匹配。</p>}
+        {edit ? <CopyFields multi={item.images.length > 1} value={edit} update={setEdit} disabled={busy} reused={!!reused} /> :
           <>
             <div className="review-path"><Channel name={item.channel} /><span>{item.kind}</span><span>读者 · {item.audience}</span></div>
             {item.title && <h3 className="copy-title">{item.title}</h3>}
@@ -176,9 +188,16 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
       <div className="reference-column">
         {reference ? <ChangeSource product={product} reference={reference} set={setReference} cancel={() => setReference(undefined)} />
           : <Evidence product={product} item={item} change={busy ? undefined : () => start(true)} />}
-        <Timeline key={card.revision} history={history} product={product} id={card.id} />
+        <Timeline key={card.revision} history={history} product={product} id={card.id}
+          compare={editing || busy ? undefined : compare} />
       </div>
     </div>
+    {baseline && !editing && <Dialog title="版本对比" close={() => compare(undefined)}>
+      <Suspense fallback={<p role="status">正在加载版本对比…</p>}>
+        <RevisionCompare history={history} initial={baseline} product={product} id={card.id}
+          reuse={previous => { compare(undefined); start(false, previous) }} />
+      </Suspense>
+    </Dialog>}
     {dialog === 'approve' && item.images.length > 1 ? <ImageApproval product={product} card={card} item={item}
       busy={busy} close={() => setDialog(undefined)} approve={checked => change('approve', checked)}
       reject={position => { flagImage(position); setReason(''); setDialog('return') }} /> :
@@ -207,9 +226,11 @@ function Editor({ initial, product, back, open, publish, schedule, rewrite, guar
   </div>
 }
 
-function CopyFields({ value, update, disabled, multi }: { multi: boolean; value: Copy; update: (v: Copy) => void; disabled: boolean }) {
+function CopyFields({ value, update, disabled, multi, reused }: {
+  multi: boolean; value: Copy; update: (v: Copy) => void; disabled: boolean; reused: boolean
+}) {
   return <fieldset disabled={disabled} className="copy-fields">
-    <label>标题（选填，将单独导出在正文上方）<input maxLength={150} value={value.title} onChange={e => update({ ...value, title: e.target.value })} /></label>
+    <label>标题（选填，将单独导出在正文上方）<input autoFocus={reused} maxLength={150} value={value.title} onChange={e => update({ ...value, title: e.target.value })} /></label>
     <div className="writing-pair">
       <label>目标平台<select disabled={multi} value={value.channel} onChange={e => update({ ...value, channel: e.target.value })}>
         {channels.map(name => <option key={name}>{name}</option>)}

@@ -1,6 +1,6 @@
 import { imageText } from './brand'
 import { useCallback, useState } from 'react'
-import { BookOpen, GitBranch, History } from 'lucide-react'
+import { BookOpen, GitBranch, GitCompareArrows, History } from 'lucide-react'
 import { api, dateText, limitation } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
 import { SourcePicker } from '../writing/SourcePicker'
@@ -58,7 +58,9 @@ export function ChangeSource({ product, reference, set, cancel }: {
   </div>
 }
 
-export function Timeline({ history, product, id }: { history: Snapshot[]; product: number; id: number }) {
+export function Timeline({ history, product, id, compare }: {
+  history: Snapshot[]; product: number; id: number; compare?: (previous: Snapshot) => void
+}) {
   const [selected, setSelected] = useState(0)
   const item = history[selected] ?? history[0]
   return <section className="panel timeline-log">
@@ -75,6 +77,9 @@ export function Timeline({ history, product, id }: { history: Snapshot[]; produc
         {event.reason && <p className="return-note">{event.reason}</p>}
       </li>)}
     </ol>
+    {selected > 0 && compare && <button className="button small" onClick={() => compare(item)}>
+      <GitCompareArrows />与当前版对比
+    </button>}
     {selected > 0 && <div className="old-copy">
       <small>只读 · {item.channel} · {item.kind} · {item.audience}</small>
       <h3>{item.title}</h3><p>{item.body}</p>

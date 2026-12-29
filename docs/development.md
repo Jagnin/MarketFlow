@@ -303,3 +303,15 @@ py -3.15 check.py
 [发行指南](releasing.md)说明了从测试到草稿的操作。查看[工作流](../.github/workflows/ci.yml)、[版本与附件检查](../windows/release.py)、[草稿任务](../windows/draft.py)和[许可汇总](../windows/notices.py)。构建产物和 GitHub 草稿分开，公开发行需要人工确认。
 
 在项目根目录运行 `.\.venv\Scripts\python.exe -m pytest windows -q` 可单独执行[许可测试](../windows/test_notices.py)和[发行测试](../windows/test_release.py)。它们使用临时文件、虚构附件和模拟 GitHub 响应，不会安装程序或上传文件。完整检查 `py -3.15 check.py` 也包含这些用例。
+
+## Phase 6.13 稿件版本对比
+
+阅读[使用说明](releases/0.1.0-rc.3.md)。比较以本次打开稿件时读到的当前版为准。打开对比窗口只读取既有快照，切换到配图时按需加载图片。无需数据库迁移或模型调用。
+
+![虚构示例，左侧为已批准的历史版，右侧为修改后的草稿](images/review-compare.png)
+
+1. [读取稿件](../backend/app/review/read.py)按素材首次出现顺序分配 `image_key`，最后按新到旧的顺序返回历史。编号只在同一稿件里可比。[配图对比](../frontend/src/features/review/ImageChanges.tsx)先匹配原位置，再从剩余图片里查找调序的素材，避免复用同一张图时重复匹配。
+2. [文本比较](../frontend/src/features/review/textDiff.ts)按用户看到的字符切分，避免拆开组合表情。先去掉相同的开头和结尾，再用最多 128 步的 Myers 算法找变化。大幅改写时改为标出较大的区块，避免长文占用过多内存。浏览器不支持字符切分时整块显示差异。
+3. [对比窗口](../frontend/src/features/review/RevisionCompare.tsx)仅将旧标题和正文带入[原编辑器](../frontend/src/features/review/ReviewPage.tsx)。继续使用当前版号和审核事件校验保存请求。取消不会写入，保存会产生待重新审核的草稿。遇到版本冲突，页面保留输入，用户可复制后刷新。
+
+在前端目录运行 `npm test -- text-diff.spec.ts revision-compare.spec.ts gallery.spec.ts`，检查文字还原、长文折叠、窄屏、配图调序、复用旧稿和跨窗口冲突。完整回归在仓库根目录运行 `py -3.15 check.py`。

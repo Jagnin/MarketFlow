@@ -83,6 +83,7 @@ def test_cover_format_approval_and_persistence(client, tmp_path, fmt, ext):
     manuscript = res.json()
     assert manuscript["card"]["has_cover"]
     assert manuscript["history"][0]["cover"] == {
+        "image_key": 1,
         "mime": f"image/{fmt.lower()}",
         "size": len(data),
         "width": 12,

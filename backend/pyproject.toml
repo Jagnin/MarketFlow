@@ -1,6 +1,6 @@
 [project]
 name = "marketflow"
-version = "0.1.0rc2"
+version = "0.1.0rc3"
 license = "Apache-2.0"
 requires-python = ">=3.14"
 description = "Local human-reviewed content workspace"

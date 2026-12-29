@@ -132,6 +132,31 @@ def test_reuse_is_an_immutable_reference_with_fresh_review(client):
     assert client.get(IMAGES + "?usage=unused").json()["matches"] == 0
 
 
+def test_history_keys_are_local_to_one_manuscript_and_cannot_authorize_reuse(client):
+    foreign = upload(client, pixels(color="red"), url=OTHER).json()
+    own = upload(client, pixels(color="blue")).json()
+    assert client.post(IMAGES + f"/{foreign['id']}/reuse", json=USE).status_code == 404
+    assert client.get("/api/products/2/review/1").status_code == 404
+    assert attach(client, pixels()).is_success
+    reuse = IMAGES + f"/{own['id']}/reuse"
+    assert client.post(reuse, json=USE | expected(client)).is_success
+    assert client.post(ONE + "/cover/remove", json=expected(client)).is_success
+    result = client.post(reuse, json=USE | expected(client))
+    assert result.is_success and "asset_id" not in result.text
+    assert "private-source.png" not in result.text
+    assert [v["cover"]["image_key"] if v["cover"] else None for v in result.json()["history"]] == [
+        2,
+        None,
+        2,
+        1,
+        None,
+    ]
+    assert client.post(BASE + "/drafts/template", json=CHOICE).status_code == 201
+    second = client.post(reuse, json=USE | {"run_id": 2}).json()
+    assert second["history"][0]["cover"]["image_key"] == 1
+    assert client.post(reuse, json=USE | {"image_key": 1}).status_code == 422
+
+
 def test_concurrent_remove_and_reuse_can_never_both_commit(client):
     assert upload(client, pixels()).status_code == 201
     with ThreadPoolExecutor(max_workers=2) as pool:
