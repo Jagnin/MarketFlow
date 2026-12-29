@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -91,3 +92,35 @@ def test_missing_runtime_distribution(inputs):
     inputs[3].add("missing==1")
     with pytest.raises(ValueError, match="Missing Python package metadata"):
         write_notices(*inputs)
+
+
+def test_upstream_runner_path_requires_exact_locked_extension(tmp_path, monkeypatch):
+    app = tmp_path / "payload"
+    cache = tmp_path / "wheels"
+    cache.mkdir()
+    monkeypatch.setattr(build, "CACHE", tmp_path)
+    monkeypatch.setattr(build, "HERE", tmp_path)
+    monkeypatch.setattr(build, "check_documents", lambda *_: None)
+    monkeypatch.setattr(Path, "home", lambda: Path("C:/Users/runneradmin"))
+    rel = "example/native.pyd"
+    target = app / "runtime/packages" / rel
+    target.parent.mkdir(parents=True)
+    original = b"upstream C:\\Users\\runneradmin\\.cargo\\registry\\src"
+    wheel = cache / "example.whl"
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr(rel, original)
+    lock = put(tmp_path / "runtime.lock", "example==1 --hash=sha256:" + build.sha(wheel))
+    target.write_bytes(original)
+    build.audit(app)
+    for other in (original.lower(), original + b"local"):
+        target.write_bytes(other)
+        with pytest.raises(ValueError, match="Build machine path"):
+            build.audit(app)
+    target.write_bytes(original)
+    monkeypatch.setattr(build, "ROOT", Path("C:/Users/runneradmin/.cargo"))
+    with pytest.raises(ValueError, match="Build machine path"):
+        build.audit(app)
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    put(lock, "example==1 --hash=sha256:" + "0" * 64)
+    with pytest.raises(ValueError, match="Build machine path"):
+        build.audit(app)

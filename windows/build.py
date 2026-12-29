@@ -232,10 +232,29 @@ def build_native(src: Path, app: Path) -> None:
     )
 
 
+def locked_extension(app: Path, path: Path, content: bytes) -> bool:
+    """A compiled wheel may contain the upstream runner's own profile path."""
+    packages = app / "runtime/packages"
+    if path.suffix.lower() != ".pyd" or not path.is_relative_to(packages):
+        return False
+    member = path.relative_to(packages).as_posix()
+    hashes = {
+        line.split("--hash=sha256:")[1].strip()
+        for line in (HERE / "runtime.lock").read_text("ascii").splitlines()
+        if "--hash=sha256:" in line and not line.startswith("#")
+    }
+    for wheel in (CACHE / "wheels").glob("*.whl"):
+        if sha(wheel) in hashes:
+            with ZipFile(wheel) as archive:
+                if member in archive.namelist() and archive.read(member) == content:
+                    return True
+    return False
+
+
 def audit(app: Path) -> None:
     check_documents(ROOT, app)
     banned = {".env", ".git", ".venv", "var", "node_modules", "backups", ".npmrc", "__pycache__"}
-    paths = [bytes(str(p).lower(), "utf-8") for p in (Path.home(), ROOT)]
+    home, checkout = (p.as_posix().lower().encode("utf-8") for p in (Path.home(), ROOT))
     for path in app.rglob("*"):
         if path.name.lower() in banned or path.suffix.lower() in {
             ".sqlite",
@@ -250,8 +269,9 @@ def audit(app: Path) -> None:
         }:
             raise ValueError(f"Private or generated input: {path.relative_to(app)}")
         if path.is_file():
-            data = path.read_bytes().lower()
-            if any(s in data or s.replace(b"\\", b"/") in data for s in paths):
+            content = path.read_bytes()
+            data = content.lower().replace(b"\\", b"/")
+            if checkout in data or (home in data and not locked_extension(app, path, content)):
                 raise ValueError(f"Build machine path in {path.relative_to(app)}")
 
 
