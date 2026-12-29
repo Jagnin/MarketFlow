@@ -8,13 +8,13 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## Windows 安装版
 
-**v0.1.0-rc.1 候选版** 面向 Windows 10 / 11 x64，需 .NET Framework 4.8 和默认浏览器。安装包内置运行环境，首次体验无需 Python、Node.js 或 API 密钥。
+**Windows 候选版** 面向 Windows 10 / 11 x64，需 .NET Framework 4.8 和默认浏览器。安装包内置运行环境，首次体验无需 Python、Node.js 或 API 密钥。
 
-1. 从 [v0.1.0-rc.1 发行页](https://github.com/Jagnin/MarketFlow/releases/tag/v0.1.0-rc.1) 下载 `MarketFlow-0.1.0-rc.1-windows-x64-setup.exe`。**此版未签名**，请先[核对 SHA-256 和来源](docs/code-signing.md)。GitHub 的「Download ZIP」只提供源码。
+1. 打开 [GitHub Releases](https://github.com/Jagnin/MarketFlow/releases)，在最新公开的候选版中下载以 `-windows-x64-setup.exe` 结尾的附件。**当前候选版未签名**，请先[核对 SHA-256 和来源](docs/code-signing.md)。GitHub 的「Download ZIP」只提供源码。
 2. 双击安装程序，点「安装并启动」。默认浏览器会打开本机工作台，之后可从桌面或开始菜单启动。
 3. 选择「体验松页笔记」试写第一份文稿，或新建自己的运营项目。要停止服务，请右键系统托盘中的 MarketFlow 图标，选择「安全退出」。
 
-安装版使用独立的数据目录，升级和卸载均保留个人数据。请参阅[安装与使用指南](docs/windows.md)和[候选版更新说明](docs/releases/0.1.0-rc.1.md)。
+安装版使用独立的数据目录，升级和卸载均保留个人数据。请参阅[安装与使用指南](docs/windows.md)和 [v0.1.0-rc.2 更新说明](docs/releases/0.1.0-rc.2.md)。
 
 ![安装版首次使用引导，展示虚构的松页笔记](docs/images/windows-first-run.png)
 

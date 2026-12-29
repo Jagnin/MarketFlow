@@ -7,7 +7,7 @@
 在下载目录打开 PowerShell，替换成实际下载的文件名。以下命令只读文件，不执行安装程序。
 
 ```powershell
-$file = '.\MarketFlow-0.1.0-rc.1-windows-x64-setup.exe'
+$file = '.\MarketFlow-0.1.0-rc.2-windows-x64-setup.exe'
 (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
 Get-AuthenticodeSignature -LiteralPath $file | Select-Object Status, SignerCertificate
 ```

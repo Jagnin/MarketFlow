@@ -12,7 +12,7 @@
 候选包未进行代码签名，Windows 可能提示发布者未知。来源无法确认或校验值不一致时请停止安装。无需关闭安全软件。可在下载目录的 PowerShell 使用以下命令查看文件的 SHA-256，和维护者提供的校验值逐字比较。请将示例文件名换成实际下载的版本。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\MarketFlow-0.1.0-rc.1-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\MarketFlow-0.1.0-rc.2-windows-x64-setup.exe
 ```
 
 ## 启动与退出
