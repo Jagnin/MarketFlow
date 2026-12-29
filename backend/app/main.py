@@ -10,6 +10,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .accounts.api import router as accounts_router
+from .assets.api import router as images_router
+from .assets.templates import router as templates_router
 from .config import DIST, Settings
 from .dashboard.api import router as dashboard_router
 from .db import Database
@@ -78,7 +80,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path = request.url.path.rstrip("/")
             if path.startswith("/api/settings") and (len(size) > 5 or int(size) > 4096):
                 return error(413, "设置请求过大，请核对提交内容。")
-            is_cover = path.endswith(("/cover", "/cover/scan", "/cover/typeset", "/cover/batch"))
+            is_cover = path.endswith(
+                ("/cover", "/cover/scan", "/cover/typeset", "/cover/batch", "/assets/images")
+            )
             limit = MAX_COVER_BYTES if is_cover else MAX_BYTES
             if path.endswith("/cover/typeset"):
                 limit *= 2  # Both the untouched original and the rendered PNG.
@@ -120,6 +124,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查产品与任务编号。")
+        if "/assets/templates" in request.url.path:
+            return error(422, "请检查模板名、品牌名称、字体、配色和确认状态。")
+        if "/assets/images" in request.url.path:
+            return error(422, "请核对素材名称、分类、图片、筛选条件或版本号。")
         if "/publishing" in request.url.path:
             fields = {err["loc"][-1] for err in _exc.errors() if err["loc"]}
             if "checked" in fields:
@@ -204,6 +212,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(backups_router)
     app.include_router(jobs_router)
     app.include_router(dashboard_router)
+    app.include_router(templates_router)
+    app.include_router(images_router)
     app.include_router(accounts_router)
     app.include_router(writing_router)
     app.include_router(review_router)

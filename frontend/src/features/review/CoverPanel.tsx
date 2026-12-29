@@ -1,9 +1,12 @@
 import { imageText, pageOrderChanged } from './brand'
-import { useCallback, useState } from 'react'
-import { ArrowLeftRight, Download, Image as ImageIcon, ImagePlus, Images, Plus, Sparkles, Type, ZoomIn } from 'lucide-react'
+import { useCallback, useContext, useState } from 'react'
+import { ArrowLeftRight, Download, FolderOpen, Image as ImageIcon, ImagePlus, Images, Plus, Sparkles, Type, ZoomIn } from 'lucide-react'
 import { AsyncView } from '../../shared/AsyncView'
 import { Dialog } from '../../shared/Dialog'
 import { fileSize } from '../../shared/api'
+import { AssetPicker } from '../assets/AssetPicker'
+import { active } from '../jobs/api'
+import { CurrentJobs } from '../jobs/useJobs'
 import { BatchStudio } from './BatchStudio'
 import { CaptionEditor } from './CaptionEditor'
 import { covers, coverUrl, MAX_IMAGES } from './coverApi'
@@ -23,7 +26,7 @@ type Props = {
   saved: (data: Manuscript) => void
 }
 
-type Modal = 'plan' | 'studio' | 'append' | 'batch' | 'order' | 'view' | 'remove' | 'edit' | 'restore'
+type Modal = 'plan' | 'studio' | 'append' | 'batch' | 'order' | 'view' | 'remove' | 'edit' | 'restore' | 'assets'
 
 export function CoverPanel({ product, card, item, disabled, guard, saved }: Props) {
   const [modal, show] = useState<Modal>()
@@ -44,6 +47,11 @@ export function CoverPanel({ product, card, item, disabled, guard, saved }: Prop
   const image = item.images[position - 1]
   const src = coverUrl(product, card.id, item.revision, position)
   const locked = disabled || busy
+  const tasks = useContext(CurrentJobs)
+  const generating = tasks?.items?.some(task => task.product_id === product && task.run_id === card.id
+    && task.revision === card.revision && (task.kind === 'image' || task.kind === 'plan') && active(task))
+  const pickerLocked = locked || item.revision !== card.revision || !!generating
+    || mine?.state === 'drawing' || mine?.state === 'ready'
   const load = useCallback((signal: AbortSignal) =>
     covers.original(product, card, signal, position), [product, card, position])
 
@@ -89,9 +97,12 @@ export function CoverPanel({ product, card, item, disabled, guard, saved }: Prop
         </>}
         {(!image || mine) && <button className="button small" disabled={locked} onClick={() => show('studio')}>
           <ImagePlus />{action}</button>}
+        <button className="button small" disabled={pickerLocked} onClick={() => show('assets')}>
+          <FolderOpen />从素材库选择</button>
       </div>
     </div>
     {pageOrderChanged(item.images) && <p className="source-change">图片顺序或张数已变，请核对图中页码。可用「AI 图文策划」重新排版。</p>}
+    {generating && !mine && <small role="status">本版有后台任务正在生成内容，完成后可从素材库选择配图。</small>}
     {stale && <p className="source-change">
       绘图时使用的是旧稿 v{job.revision}，结果不能应用于本版。
       {job.state !== 'drawing' && <button className="setup-link" onClick={() => discard(job)}>清除旧预览</button>}
@@ -127,6 +138,8 @@ export function CoverPanel({ product, card, item, disabled, guard, saved }: Prop
       {!modal && error && <p className="error" role="alert">{error}</p>}
     </> : <small>{gallery ? '第一张用作封面。可逐张添加，也可批量生成或导入。' : '可用本机 AI 绘图，也可以导入已有图片。'}</small>}
 
+    {modal === 'assets' && <AssetPicker product={product} card={card} position={position}
+      disabled={pickerLocked} close={close} saved={apply} />}
     {(modal === 'studio' || modal === 'append') && <CoverStudio product={product} card={card} position={target}
       close={close} saved={data => apply(data, target)} />}
     {modal === 'plan' && <PlanStudio product={product} card={card} item={item} close={close} guard={guard}

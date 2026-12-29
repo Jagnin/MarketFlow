@@ -8,6 +8,7 @@ Source = Literal[
     "backup",
     "database",
     "dashboard",
+    "assets",
     "library",
     "writing",
     "planning",

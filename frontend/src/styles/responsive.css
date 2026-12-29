@@ -1,15 +1,19 @@
-@media(min-width:961px) and (max-height:900px) {
+@media(min-width:961px) and (max-height:980px) {
   .sidebar {gap:12px;padding-bottom:10px}
   .brand {min-height:60px}
   .nav-item {padding-block:8px}
   .products,.sidebar-foot {padding-top:10px}
   .nav-label {margin-bottom:3px}
 }
-@media(min-width:961px) and (max-height:805px) {
+@media(min-width:961px) and (max-height:840px) {
   .sidebar {gap:9px}
   .sidebar .nav-item {padding-block:6px}
   .sidebar .nav-label {min-height:24px}
   .sidebar .brand {min-height:53px}
+}
+@media(min-width:961px) and (max-height:750px) {
+  .sidebar nav,.sidebar .sidebar-foot {gap:1px}
+  .sidebar .library-divider {margin-top:6px}
 }
 @media (max-width:1120px) {
   .workspace {--rail:194px}

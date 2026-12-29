@@ -236,3 +236,13 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 2. [内容与任务](../backend/app/dashboard/operations.py)通过最新稿件版本和最后审核事件汇总状态，将北京时间的日期边界换算成后台任务使用的 UTC 时间。写稿与策划按各自的用量回执和预留统计。
 3. [渠道查询](../backend/app/dashboard/channels.py)仅取有效账号和所选日期的日报，单独聚合发布登记。跨帖合计可能超出 JavaScript 安全整数范围，因此以十进制字符串传输。前端[统计函数](../frontend/src/features/dashboard/statistics.ts)用 BigInt 计算账号合计。
 4. [页面](../frontend/src/features/dashboard/Dashboard.tsx)按产品、天数和刷新次数区分请求，切换时丢弃旧结果。查看[接口测试](../backend/tests/test_dashboard.py)、[渠道测试](../backend/tests/test_dashboard_channels.py)、[任务与费用测试](../backend/tests/test_dashboard_operations.py)及[浏览器测试](../frontend/e2e/dashboard.spec.ts)了解边界条件。
+
+## Phase 6.7 素材资源管理
+
+用户操作见[素材中心](assets.md)。从一张图片在不同稿件间的复用，可以了解数据库里的「引用」如何节省存储并保留审核历史。
+
+1. [0014 迁移](../backend/migrations/versions/0014_assets.py)沿着版本、封面、后续图片和排版底图找到所属产品。它只新增索引记录，图片字节仍保存在原表。新作品由[登记函数](../backend/app/assets/catalog.py)在保存稿件的同一事务内处理。[0015 迁移](../backend/migrations/versions/0015_templates.py)单独存储品牌模板。
+2. [图片查询](../backend/app/assets/images.py)按产品筛选和分页，列表不加载图片二进制。浏览器只为可见图片请求缩略图，点击后再请求原图。列表与审核选择器共用 [AssetBrowser](../frontend/src/features/assets/AssetBrowser.tsx)。
+3. [复用接口](../backend/app/assets/api.py)接收素材条目编号、素材版本、目标稿件和位置。锁定稿件后校验产品归属、当前稿件版本和最新审核事件，将原有图片交给通用配图保存流程。删除时也先获取写锁，再检查全部引用。条目编号自增且不重复使用，避免旧确认误删新素材。
+4. [品牌模板](../backend/app/assets/templates.py)将选中的模板值复制为当前产品的默认设置。默认设置和已保存方案都有各自的快照，删除模板不会改变它们。
+5. 回归入口包括[历史迁移](../backend/tests/test_asset_catalog.py)、[图片接口与并发](../backend/tests/test_asset_images.py)、[模板接口](../backend/tests/test_asset_templates.py)、[图库操作](../frontend/e2e/assets.spec.ts)、[跨稿复用](../frontend/e2e/asset-picker.spec.ts)和[模板预览](../frontend/e2e/asset-templates.spec.ts)。

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
+from app.assets.catalog import register
 from app.db import Database
 from app.planning.schemas import Plan
 from app.planning.service import copy_plan
@@ -116,6 +117,7 @@ def adopt_series(
         image.source_id = base.id
     db.add_all(images)
     db.flush()
+    register(db, product_id, images)
     new = service.append_revision(db, current, image_ids=[image.id for image in images])
     if form.plan_version is not None:
         plan = copy_plan(db, current, new, form.plan_version)

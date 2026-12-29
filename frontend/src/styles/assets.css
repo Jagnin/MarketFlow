@@ -1,0 +1,91 @@
+.asset-center {overflow-wrap:anywhere}
+.asset-center .page-heading {flex-wrap:wrap;margin-bottom:18px}
+.asset-hint {font-size:13px;line-height:1.65;color:var(--muted)}
+.asset-center>.asset-hint {margin:22px 0;color:var(--copy)}
+.asset-tabs,.asset-tabs button,.asset-notice,.asset-summary,.asset-caption,.asset-pager,.asset-details h3 {
+  display:flex;align-items:center;gap:9px;
+}
+.asset-tabs {border-bottom:1px solid var(--edge);margin:0 0 20px;gap:18px}
+.asset-tabs button {padding:10px 6px 12px;border-bottom:3px solid transparent;color:var(--copy);font-size:15px;font-weight:600}
+.asset-tabs button:hover {color:var(--ink)}
+.asset-tabs button[aria-pressed=true] {color:var(--accent);border-color:var(--action)}
+.asset-notice {background:var(--success-bg);color:var(--success);border-radius:var(--control-radius);padding:4px 8px 4px 14px;margin-bottom:14px}
+.asset-notice .icon {margin-left:auto;color:inherit}
+.asset-browser {min-width:0;overflow-wrap:anywhere;container-type:inline-size}
+.asset-tools {display:grid;grid-template-columns:minmax(172px,1fr) repeat(4,minmax(100px,132px)) auto;align-items:center;gap:9px}
+.asset-tools :is(.search,select) {min-width:0;margin:0}
+.asset-tools .search input:not([hidden]),.asset-tools select {
+  width:100%;height:39px;background:var(--paper);border:1px solid var(--edge);border-radius:var(--control-radius);font-size:13px;
+}
+.asset-tools select {padding:0 8px}
+.asset-tools .icon {height:39px;width:39px;background:var(--paper);border:1px solid var(--edge)}
+.asset-summary {min-height:50px;font-size:13px;flex-wrap:wrap;gap:4px 14px;color:var(--copy);padding-block:10px}
+.asset-summary button {color:var(--accent)}
+.asset-summary span+span,.asset-summary button+span {margin-left:auto}
+.asset-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:17px}
+.asset-tile {display:grid;gap:7px;overflow:hidden;text-align:left;padding-bottom:14px;transition:border-color .15s,box-shadow .15s}
+.asset-tile:hover {border-color:var(--action);box-shadow:0 7px 16px #0010292c}
+.asset-tile>strong,.asset-tile>.asset-caption {margin-inline:14px}
+.asset-tile>strong {font-size:15px;max-width:100%}
+.asset-frame {position:relative;min-width:0;aspect-ratio:1.45;margin-bottom:5px;background:var(--inset);display:grid;place-items:center;overflow:hidden}
+.asset-frame img {position:absolute;width:100%;height:100%;object-fit:contain}
+.asset-frame>span {display:flex;align-items:center;gap:6px}
+.asset-source {position:absolute;left:10px;bottom:9px;background:#071627d9;color:#f4faff;font-size:11px;padding:3px 7px;border-radius:4px}
+.asset-caption {justify-content:space-between;font-size:12px;color:var(--muted);min-width:0}
+.asset-caption span:last-child {flex:none}
+.asset-caption .asset-used {color:var(--accent)}
+.asset-pager {justify-content:center;gap:16px;margin-top:22px;font-size:13px}
+.asset-pick-file {display:grid;gap:8px;justify-items:center;padding:20px 10px;color:var(--accent);background:var(--inset);border:1px dashed var(--accent-edge);border-radius:var(--panel-radius)}
+.asset-pick-file:hover {background:var(--tint)}
+.asset-pick-file img {max-height:180px;max-width:100%;object-fit:contain}
+.asset-pick-file svg {width:28px;height:28px}
+.asset-fields {display:grid;gap:13px}
+.asset-fields label {min-width:0;font-size:13px;font-weight:550}
+.asset-fields input:not([hidden]) {display:block;margin-top:5px;font-weight:400;padding:9px 11px}
+dialog:has(.asset-details) {width:min(94vw,900px);max-height:94dvh}
+.asset-inspect {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:22px}
+.asset-inspect>div {min-width:0}
+.asset-original {display:block;width:100%;height:clamp(240px,47vh,480px);object-fit:contain;background:var(--inset);border-radius:var(--panel-radius)}
+.asset-inspect .asset-caption {margin:10px 0 4px;flex-wrap:wrap}
+.asset-inspect .asset-hint {font-size:12px}
+.asset-inspect h3 {font-size:14px;margin:18px 0 7px}
+.asset-links {display:grid;max-height:210px;overflow-y:auto;overscroll-behavior:contain;margin-top:8px}
+.asset-links button {display:grid;gap:4px 10px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px;text-align:left;font-size:13px;color:var(--copy);border-top:1px solid var(--rule)}
+.asset-links button:hover {background:var(--subtle)}
+.asset-links button small {font-size:12px}
+.asset-links svg {width:15px;color:var(--accent)}
+.asset-details .error {margin-top:14px}
+.asset-details .form-actions {margin-top:18px;flex-wrap:wrap}
+.asset-details>.form-actions {border-top:1px solid var(--rule);padding-top:16px}
+.asset-details>.form-actions .asset-danger {margin-right:auto}
+.asset-details .button.asset-danger {color:var(--danger);background:var(--danger-bg);border-color:transparent}
+.asset-details .button.asset-danger:hover:not(:disabled) {border-color:var(--danger);background:var(--danger-bg)}
+.asset-confirm {margin-top:15px;background:var(--danger-bg);padding:16px;border-radius:var(--panel-radius);color:var(--danger)}
+.asset-confirm .button.asset-danger {border-color:var(--danger)}
+@container(max-width:750px) {
+  .asset-tools {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .asset-tools .search {grid-column:1/-1;margin-right:52px;grid-row:1}
+  .asset-tools .icon {grid-column:4;grid-row:1;justify-self:end}
+  .asset-tools select {padding-inline:5px}
+}
+@container(max-width:480px) {
+  .asset-tools {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .asset-tools .icon {grid-column:2}
+  .asset-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .asset-tile {gap:5px;padding-bottom:10px}
+  .asset-tile>strong,.asset-tile>.asset-caption {margin-inline:9px}
+  .asset-tile>strong {font-size:13px}
+  .asset-caption {font-size:11px;gap:4px;flex-wrap:wrap}
+  .asset-source {font-size:10px;left:5px;bottom:5px;padding:2px 5px}
+  .asset-summary {font-size:12px}
+  .asset-browser .empty {min-height:160px}
+}
+@media(max-width:700px) {
+  .asset-inspect {grid-template-columns:minmax(0,1fr);gap:14px}
+  .asset-original {height:25vh}
+  .asset-details .button {font-size:13px;padding:8px 10px;gap:4px}
+  .asset-details .form-actions {gap:6px}
+  .asset-details .asset-danger svg {display:none}
+  .asset-center .page-heading p {display:none}
+  .asset-import .asset-hint {font-size:12px}
+}

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.assets.catalog import register_ids
 from app.writing.models import DraftRun
 
 from . import read, service
@@ -35,6 +36,7 @@ def distinct(assets: list[CoverAsset]) -> set[bytes]:
 def store(
     db: Session, product_id: int, run: DraftRun, current: Revision, ids: list[int]
 ) -> Manuscript:
+    register_ids(db, product_id, ids)
     service.append_revision(db, current, image_ids=ids)
     result = read.manuscript(db, product_id, run)
     db.commit()
