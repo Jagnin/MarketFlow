@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LoaderCircle, ShieldCheck } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
+import { dataFolder, desktop } from '../onboarding/desktop'
 import type { ProviderId, ProviderInfo } from '../providers/types'
 import { system } from './api'
 
@@ -31,7 +32,8 @@ const directions: Record<ModelId, string> = {
 
 function Setup({ id }: { id: ModelId }) {
   return <div className="provider-setup">
-    <p>用文本编辑器打开项目根目录的 <code>.env</code> 文件。</p>
+    {desktop ? <p>用文本编辑器打开 <code>{dataFolder}\.env</code>。</p> :
+      <p>用文本编辑器打开项目根目录的 <code>.env</code> 文件。</p>}
     <p>在 <code>MARKETFLOW_PROVIDERS</code> 加入 <code>{id}</code>，多项用英文逗号分隔。
       如需作为本机默认方式，可直接设置 <code>MARKETFLOW_GENERATOR={id}</code>。</p>
     <ul>{variables[id].map(key => <li key={key}><code>{key}</code></li>)}</ul>

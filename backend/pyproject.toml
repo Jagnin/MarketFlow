@@ -1,6 +1,6 @@
 [project]
 name = "marketflow"
-version = "0.1.0.dev1"
+version = "0.1.0rc1"
 requires-python = ">=3.14"
 description = "Local human-reviewed content workspace"
 dependencies = [

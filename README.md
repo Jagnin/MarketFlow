@@ -4,6 +4,18 @@ MarketFlow 是一款多平台营销工具，用 AI 辅助生成内容，发布�
 
 An AI-powered marketing automation platform with multi-agent collaboration and human-in-the-loop review.
 
+## Windows 安装版
+
+**v0.1.0-rc.1 候选版** 面向 Windows 10 / 11 x64，需 .NET Framework 4.8 和默认浏览器。安装包内置运行环境，首次体验无需 Python、Node.js 或 API 密钥。
+
+1. 在 [GitHub Releases](https://github.com/Jagnin/MarketFlow/releases) 查找附带的 `MarketFlow-0.1.0-rc.1-windows-x64-setup.exe`。若尚无发行附件，可以使用下方的源码启动方式。GitHub 的「Download ZIP」只提供源码。
+2. 双击安装程序，点「安装并启动」。默认浏览器会打开本机工作台，之后可从桌面或开始菜单启动。
+3. 选择「体验松页笔记」试写第一份文稿，或新建自己的运营项目。要停止服务，请右键系统托盘中的 MarketFlow 图标，选择「安全退出」。
+
+安装版使用独立的数据目录，升级和卸载均保留个人数据。请参阅[安装与使用指南](docs/windows.md)和[候选版更新说明](docs/releases/0.1.0-rc.1.md)。
+
+![安装版首次使用引导，展示虚构的松页笔记](docs/images/windows-first-run.png)
+
 ## 当前进度
 
 **第十轮更新 · [运营项目与场景设置](docs/projects.md)**　可以同时管理软件、个人账号、门店和社团等不同项目。从「运营项目」搜索切换，点加号新建，点设置图标改名或调整偏好。写稿和日历会带入首选平台。原有资料、稿件、审核与排期继续沿用。
@@ -36,7 +48,7 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 [小红书发布助手](docs/publishing.md#小红书发布助手)支持分开复制标题和正文、单张下载或按批准顺序打包图文。用户自行打开创作服务平台，手动登记本人已发笔记。登记只在本机保存，未经平台核验。
 
-## Windows 快速启动
+## Windows 源码启动
 
 准备 Python 3.15（通过 `py` 启动）和 Node.js 24（含 npm）。在项目根目录的 PowerShell 中运行以下命令。
 
@@ -51,6 +63,8 @@ py -3.15 run.py
 打开「松页笔记」的使用说明，切换 v1 和 v2，查看导出格式的变化。切换到「晴格清单」，观察同名的 `guide.md` 如何独立保存。所有预置资料均为虚构。希望从空白开始时，在第一次启动前复制 [.env.example](.env.example) 为 `.env`，并设置 `MARKETFLOW_DEMO=false`。
 
 ## 第一次试用
+
+下面的本机链接使用源码版的 8000 端口。安装版请在自动打开的工作台通过侧栏进入对应页面。
 
 1. 从[本机工作台](http://127.0.0.1:8000/)选择「松页笔记」，点击「新建文稿」。在「生成方式」选择「本地模板」。
 2. 填写主题「课堂断网，笔记怎么记？」，点击「小红书短帖 + 公众号短文」。在使用说明 v2 中同时勾选第 7 行离线记录说明和第 15 行跨设备同步限制。

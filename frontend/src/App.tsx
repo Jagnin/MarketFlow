@@ -21,6 +21,13 @@ import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
 import { useBackground } from './features/appearance/BackgroundPicker'
 import type { Focus } from './features/calendar/api'
+import { desktop, firstDesktopVisit } from './features/onboarding/desktop'
+
+const Welcome = lazy(() => import('./features/onboarding/Welcome').catch(() => ({
+  default: ({ close }: { close: () => void }) => <Dialog title="欢迎使用 MarketFlow" close={close}>
+    <p role="alert">暂时无法加载引导。关闭后可从「使用指南」重新打开。</p>
+  </Dialog>,
+})))
 
 const Library = lazy(() => import('./features/library/Library').then(
   module => ({ default: module.Library }),
@@ -112,7 +119,8 @@ function Workspace({ initial }: { initial: Product[] }) {
   const [calendarItem, setCalendarItem] = useState<Focus>()
   const [editing, setEditing] = useState(false)
   const drawing = useDrawing()
-  const [modal, setModal] = useState<'create' | 'project' | 'help' | null>(null)
+  const [modal, setModal] = useState<'create' | 'project' | 'help' | 'welcome' | null>(
+    () => firstDesktopVisit() ? 'welcome' : null)
   const [projectNotice, notify] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
@@ -150,6 +158,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         return
       }
       const linkedProduct = reviewLink()?.[1]
+      if (modal === 'welcome') setModal(null)
       if (linkedProduct) setSelected(Number(linkedProduct))
       setSource(undefined)
       setCalendarItem(undefined)
@@ -184,10 +193,11 @@ function Workspace({ initial }: { initial: Product[] }) {
     navigate('calendar', target)
   }
 
-  function switchTo(p: Product, created = false) {
+  function switchTo(p: Product, destination?: 'library' | 'writer') {
     if (!allowLeave(editing)) return false
-    const next = created ? 'library' : view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
-      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar' ? view : 'library'
+    const next = destination ?? (view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
+      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar' ? view : 'library')
+    if (next === 'writer') setSource(undefined)
     setPublishItem(undefined)
     setCalendarItem(undefined)
     setSelected(p.id)
@@ -202,7 +212,7 @@ function Workspace({ initial }: { initial: Product[] }) {
     setModal(null)
     if (modal === 'create') {
       setProducts(items => [...items, product])
-      const switched = switchTo(product, true)
+      const switched = switchTo(product, 'library')
       notify(switched ? '项目已创建，可导入第一份资料' : '项目已创建，可从左侧切换')
     } else {
       setProducts(items => items.map(p => p.id === product.id ? product : p))
@@ -328,7 +338,12 @@ function Workspace({ initial }: { initial: Product[] }) {
     {(modal === 'create' || modal === 'project') && <Suspense fallback={null}>
       <ProjectDialog product={modal === 'project' ? current : undefined} close={() => setModal(null)} done={savedProject} />
     </Suspense>}
+    {modal === 'welcome' && <Suspense fallback={null}>
+      <Welcome products={products} close={() => setModal(null)} create={newProduct}
+        example={item => { if (switchTo(item, 'writer')) setModal(null) }} />
+    </Suspense>}
     {modal === 'help' && <Dialog title="MarketFlow 使用指南" close={() => setModal(null)}>
+      {desktop && <button className="button small" onClick={() => setModal('welcome')}>重新打开欢迎引导</button>}
       <ol className="guide">
         <li>点击右上角「更换背景」预览内置背景或选择本机图片。左下角可切换深浅模式。外观仅保存在当前浏览器。</li>
         <li>在左侧「运营项目」旁点加号新建项目，点设置图标调整场景、受众、语言和主要平台。切换项目即可查看各自的资料、稿件与排期。</li>

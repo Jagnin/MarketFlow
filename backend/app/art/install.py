@@ -12,7 +12,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
-ART = Path(__file__).resolve().parents[3] / "var" / "local-art"
+HOME = Path(os.environ.get("MARKETFLOW_DESKTOP_HOME") or Path(__file__).resolve().parents[3])
+ART = HOME / "var" / "local-art"
 ENGINE = "vulkan-75c49f8"
 HUB = "https://modelscope.cn/models/"
 

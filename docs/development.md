@@ -277,3 +277,25 @@ npm.cmd --prefix frontend test -- brand.spec.ts
 4. [项目设置](../frontend/src/features/projects/ProjectDialog.tsx)区分选择场景与主动套用建议。[写稿表单](../frontend/src/features/writing/Writer.tsx)和[排期表单](../frontend/src/features/calendar/PlanDialog.tsx)只用项目偏好初始化新输入。手选值、旧稿和已保存计划优先。
 5. 勾选写稿偏好后，浏览器仅增加 `project_revision`。[写稿服务](../backend/app/writing/service.py)核对版本，按白名单把五项偏好加入用户消息。预览、费用估算、模型调用共用相同消息。[确认逻辑](../backend/app/writing/confirmations.py)对每次写稿绑定项目名及设置版本，在确认、队列执行和逐份发出前复查。初稿的 `prompt_versions.project` 仅记录实际采用的偏好版本号。
 6. 回归测试覆盖[项目与升级](../backend/tests/test_projects.py)、[模型预览和批次中断](../backend/tests/test_project_writing.py)与[浏览器操作](../frontend/e2e/projects.spec.ts)。测试使用隔离数据库、虚构资料和模拟模型。
+
+## Phase 6.11 Windows 发行工程
+
+普通用户使用[安装版](windows.md)。维护者在 Windows x64 的 Git 工作副本中准备 Python 3.15 x64、Node.js 24、Chrome、.NET Framework 4.8，再从仓库根目录运行以下命令。构建脚本用 Git 跟踪列表筛选源码，新增文件需先纳入版本管理。
+
+```powershell
+py -3.15 run.py --setup-only
+py -3.15 check.py
+.\.venv\Scripts\python.exe -m ruff check windows --config backend/pyproject.toml
+.\.venv\Scripts\python.exe -m ruff format --check windows --config backend/pyproject.toml
+.\.venv\Scripts\python.exe windows/build.py
+.\.venv\Scripts\python.exe windows/verify.py
+```
+
+1. [构建脚本](../windows/build.py)在临时目录中从选定源码重建前端，不复制开发工作区的 `.env`、`var`、已有构建产物或虚拟环境。首次构建会下载 [CPython 3.15.3 Windows x64 嵌入包](https://www.python.org/downloads/release/python-3153/)、[NSIS 3.13](https://nsis.sourceforge.io/Download) 和依赖。构建缓存位于 `build/win-cache`，安装器及 SHA-256 文件位于 `dist/windows`。
+2. [运行依赖锁](../windows/runtime.lock)从后端版本锁中排除开发工具，限定 Windows x64 对应的 wheel 和 SHA-256。更新依赖时同步核对具体发行文件的校验值。后端版本、前端版本、嵌入式解释器与依赖平台要一致。[许可汇总](../windows/notices.py)从实际构建使用的库读取许可文件。
+3. [安装脚本](../windows/setup.nsi)仅为当前 Windows 用户写入程序、快捷方式和卸载项。升级前取得和启动器相同的互斥锁，先解压到新目录，再切换程序文件。个人目录与安装目录分开，卸载保留用户数据。
+4. [原生启动器](../windows/MarketFlow.cs)负责系统托盘、单实例和打开浏览器。[本机服务入口](../windows/desktop.py)先绑定回环地址，优先 17860，遇到冲突会另选端口。健康检查通过才通知托盘打开页面。托盘通过标准输入通知服务退出，不增加 HTTP 关机接口。
+5. [安装包验收](../windows/verify.py)在临时中文路径运行同一安装包的隔离模式，代替真实的桌面、开始菜单和卸载注册表写入。运行阶段从 PATH 排除系统开发工具，验证冲突保护、健康检查、重新安装、配置错误和卸载保留数据。[网页验收](../windows/verify_ui.cjs)使用构建机 Chrome 打开安装版，拦截所有非本机请求并检查写稿、审核、导出及日历。首次引导截图保存在 `build/windows-welcome.png`。
+6. 正式对外发布前，另在干净的 Windows 桌面实测可见安装向导、真实快捷方式、默认浏览器、任务栏托盘和系统「已安装的应用」卸载入口。确认版本号、签名状态、更新说明、授权和随包许可。若签名或重建改变二进制，重新生成校验文件并复测。
+
+[GitHub Actions](../.github/workflows/ci.yml) 可手动运行并勾选 `windows_installer`，通过测试后将安装包与校验文件保留为候选构建产物。不会自动创建 GitHub Release。发布前请对照[更新说明](releases/0.1.0-rc.1.md)核对实际附件。不要上传构建缓存、数据库、凭据或私人截图。

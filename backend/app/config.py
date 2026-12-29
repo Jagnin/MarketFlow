@@ -70,13 +70,17 @@ class Settings:
 
     @classmethod
     def load(cls) -> Settings:
-        env = dotenv_values(ROOT / ".env", encoding="utf-8-sig", interpolate=False)
-        values = {**env, **os.environ}
+        # The installed edition has a separate, persistent home. Never implicitly
+        # adopt an API key, paid provider or data directory from a developer shell.
+        desktop = os.environ.get("MARKETFLOW_DESKTOP_HOME")
+        home = Path(desktop) if desktop else ROOT
+        env = dotenv_values(home / ".env", encoding="utf-8-sig", interpolate=False)
+        values = dict(env) if desktop else {**env, **os.environ}
         if values.get("MARKETFLOW_HOST", "127.0.0.1") != "127.0.0.1":
             raise ValueError("当前版本仅允许绑定 127.0.0.1")
         mode, key, profiles = load_profiles(values)
         return cls(
-            data_directory(values.get("MARKETFLOW_DATA_DIR", "var")),
+            data_directory(home / "var" if desktop else values.get("MARKETFLOW_DATA_DIR", "var")),
             values.get("MARKETFLOW_DEMO", "true") == "true",
             key,
             budget(values.get("MARKETFLOW_DAILY_BUDGET", "1.00")),

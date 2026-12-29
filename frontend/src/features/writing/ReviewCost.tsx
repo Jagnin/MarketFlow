@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { LoaderCircle, ShieldCheck } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
+import { dataFolder, desktop } from '../onboarding/desktop'
 import { active, type Job } from '../jobs/api'
 import { writing, yuan, type Desk, type Preview } from './api'
 
@@ -37,7 +38,8 @@ export function SetupGuide({ close, product, desk, refresh }: SetupProps) {
 
   return <Dialog title="写稿模型配置与验证" close={close} busy={busy}>
     <ol className="guide">
-      <li>参考项目目录的 <code>.env.example</code>，在本机 <code>.env</code> 填写模型配置。密钥只保存在本机。</li>
+      {desktop ? <li>在 <code>{dataFolder}\.env</code> 填写模型配置。密钥只保存在本机。</li> :
+        <li>参考项目目录的 <code>.env.example</code>，在本机 <code>.env</code> 填写模型配置。密钥只保存在本机。</li>}
       <li>在新标签页打开<a className="setup-link" href="#settings" target="_blank" rel="noopener noreferrer">系统设置</a>，
         选择写稿模型，核对地址与费率。需要测试连接时，请手动确认查询模型列表。</li>
       <li>保存后回到这里，点击「重新读取模型」。已填写的主题和选段将保留。</li>

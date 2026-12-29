@@ -1,0 +1,27 @@
+dialog:has(.desktop-welcome) {width:min(94vw,510px);max-height:94dvh}
+.desktop-welcome,.welcome-paths,.welcome-local {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.desktop-welcome {color:var(--copy);line-height:1.7}
+.welcome-paths,.welcome-local {gap:9px}
+.welcome-paths button {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px;
+  border:1px solid var(--edge);border-radius:var(--panel-radius);background:var(--inset);text-align:left
+}
+.welcome-paths button:first-child {border-color:var(--accent-edge);background:var(--tint)}
+.welcome-paths button:hover {border-color:var(--accent);background:var(--accent-bg)}
+.welcome-paths button>svg:first-child {
+  width:40px;height:40px;padding:9px;border-radius:var(--panel-radius);background:var(--accent-bg);color:var(--accent)
+}
+.welcome-paths strong {font-size:16px;color:var(--ink)}
+.welcome-paths small {display:block;margin-top:3px}
+.welcome-local {color:var(--muted);font-size:13px}
+.welcome-local p,.welcome-end {display:flex;align-items:flex-start;gap:9px}
+.welcome-local p svg {margin-top:3px;width:16px;height:16px}
+.welcome-local code {font-family:Consolas,monospace;color:var(--copy);overflow-wrap:anywhere}
+.welcome-end {align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--rule)}
+@media(max-width:430px) {
+  .desktop-welcome {gap:12px;font-size:13px}
+  .welcome-paths button {padding:12px;gap:9px}
+  .welcome-paths button>svg:first-child {width:32px;height:32px;padding:7px}
+  .welcome-paths strong {font-size:14px}
+  .welcome-paths small,.welcome-local,.welcome-end small {font-size:12px}
+}
