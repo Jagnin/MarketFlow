@@ -92,6 +92,20 @@ def backup(
     return destination
 
 
+def pause_restored_feeds(snapshot: Path) -> None:
+    """An old snapshot may predate revocation of a subscription's network access."""
+    with closing(sqlite3.connect(snapshot)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='feed_subscriptions'"
+        ).fetchone():
+            db.execute(
+                "UPDATE feed_subscriptions SET paused=1, next_at=NULL, version=version+1 "
+                "WHERE interval_hours>0 AND paused=0"
+            )
+            db.commit()
+
+
 def restore(source: Path, directory: Path) -> Path:
     """Restore to a fresh directory only. Never replace an active database."""
     directory = data_directory(directory)
@@ -101,6 +115,8 @@ def restore(source: Path, directory: Path) -> Path:
     with TemporaryDirectory(dir=directory.parent) as tmp:
         snapshot = Path(tmp) / DATABASE_NAME
         _copy(source, snapshot)
+        pause_restored_feeds(snapshot)
+        verify(snapshot)
         # Exclusive creation also handles two concurrent restores to the same target.
         directory.mkdir(mode=0o700)
         destination = directory / DATABASE_NAME

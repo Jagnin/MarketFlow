@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, LayoutTemplate, LoaderCircle, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { CheckCircle2, LayoutTemplate, LoaderCircle, Plus, RefreshCw, Rss, Sparkles, X } from 'lucide-react'
 import type { Product } from '../../shared/api'
 import { AsyncView } from '../../shared/AsyncView'
 import { projects, type Profile } from '../projects/api'
@@ -12,7 +12,9 @@ import { intelligence, type Brief, type Desk, type Idea, type SignalInput } from
 import { IdeaList, ScheduleDialog } from './IdeaList'
 import { SignalShelf } from './SignalShelf'
 import { SignalForm } from './SignalForm'
+import { Feeds } from './Feeds'
 import '../../styles/intelligence.css'
+import '../../styles/feeds.css'
 
 type Props = {
   product: Product
@@ -40,6 +42,7 @@ function Center({ product, initial, profile, guard, write, calendar }: Props & {
     signal_ids: [], audience: profile.audience, ...targetFor(profile.channels[0] || '小红书'),
   })
   const [creating, create] = useState(false)
+  const [feeds, showFeeds] = useState(false)
   const [shelfKey, resetShelf] = useState(0)
   const [plan, schedule] = useState<Idea>()
   const [tab, show] = useState<Idea['state']>('candidate')
@@ -110,6 +113,11 @@ function Center({ product, initial, profile, guard, write, calendar }: Props & {
   }
 
   function add() { reset(); create(true) }
+  if (feeds) return <Feeds product={id} guard={guard} back={() => {
+    showFeeds(false)
+    run('refresh', () => intelligence.get(id))
+  }} />
+
   const completed = '选题已保存。请核对情报来源与事实，再决定是否写稿。'
   return <>
     <div className="page-heading">
@@ -119,6 +127,7 @@ function Center({ product, initial, profile, guard, write, calendar }: Props & {
           onClick={() => run('refresh', () => intelligence.get(id), '已刷新情报和选题。')}>
           <RefreshCw className={action === 'refresh' ? 'spin' : ''} />
         </button>
+        <button className="button" disabled={busy} onClick={() => showFeeds(true)}><Rss />RSS 订阅</button>
         <button className="button primary" disabled={busy} onClick={add}><Plus />录入情报</button>
       </div>
     </div>

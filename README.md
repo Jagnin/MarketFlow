@@ -20,6 +20,8 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## 当前进度
 
+**第十六轮 · [RSS 订阅与自动采集](docs/feeds.md)**　在「市场情报 → RSS 订阅」添加公开的 RSS 或 Atom 源。默认仅手动采集，确认后可定时检查。收件箱按来源分类并去重，核对摘要和出处后再纳入选题。采集不会调用模型或发帖。[查看界面](docs/images/feeds.png) · [第十三至十六轮更新摘要](docs/releases/0.1.0-rc.6.md)
+
 **第十五轮 · [市场情报与智能选题](docs/intelligence.md)**　在「市场情报」录入线索或摘录项目资料，选取 1 到 5 条情报生成三个选题。可展开核对来源，再决定收藏、写稿或加入日历。模板支持离线使用。AI 选题需预览并确认，费用计入工作区预算。[查看界面](docs/images/intelligence.png) · [更新说明](docs/releases/0.1.0-rc.5.md)
 
 **第十四轮 · [自动备份与工作区恢复](docs/releases/0.1.0-rc.4.md)**　在「系统设置 → 数据备份」按类型筛选和校验历史记录，按需开启每天一次的本机备份。确认恢复后可撤销，安全退出并重启时先保存当前工作区，再切换到指定备份。[查看界面](docs/images/backup-center.png) · [操作指南](docs/reliability.md)

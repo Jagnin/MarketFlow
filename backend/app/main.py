@@ -19,6 +19,7 @@ from .db import Database
 from .events.api import router as logs_router
 from .events.failures import database_failure
 from .events.http import expected_problem, observe
+from .feeds.api import router as feeds_router
 from .intelligence.api import router as intelligence_router
 from .intelligence.generation import Prepared as PreparedIdeas
 from .jobs.api import router as jobs_router
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.intelligence_confirmations = TicketStore[PreparedIdeas]()
             application.state.art_receipts = deque(maxlen=64)
             application.state.jobs = local.jobs
+            application.state.feeds = local.feeds
             application.state.writes = local.writes
             application.state.journal = local.journal
             yield
@@ -157,6 +159,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查项目与任务编号。")
+        if "/intelligence/feeds" in request.url.path:
+            return error(
+                422, "请核对订阅设置。仅支持公开 HTTPS 订阅地址和默认端口，请勿填写凭据或私人链接。"
+            )
         if "/intelligence" in request.url.path:
             return error(422, "请核对情报来源、日期、摘要、选题参数和版本，勿填写凭据。")
         if "/calendar" in request.url.path:
@@ -222,6 +228,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(409, "项目设置已变化或名称已占用，请重新核对。")
         if "/calendar" in _request.url.path:
             return error(409, "排期已变化，请刷新日历并核对。")
+        if "/intelligence/feeds" in _request.url.path:
+            return error(409, "订阅或收件箱已变化，请刷新后核对。")
         if "/prompts" in _request.url.path:
             return error(409, "提示词已变化，请刷新后核对。")
         if "/publishing" in _request.url.path:
@@ -265,6 +273,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(calendar_router)
     app.include_router(intelligence_router)
+    app.include_router(feeds_router)
     app.include_router(templates_router)
     app.include_router(images_router)
     app.include_router(projects_router)

@@ -7,6 +7,7 @@ from app.assets import models as asset_models  # noqa: F401
 from app.assets import templates as asset_templates  # noqa: F401
 from app.calendar import models as calendar_models  # noqa: F401
 from app.db import Base
+from app.feeds import models as feed_models  # noqa: F401
 from app.intelligence import models as intelligence_models  # noqa: F401
 from app.jobs import models as job_models  # noqa: F401
 from app.library import models  # noqa: F401

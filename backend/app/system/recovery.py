@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.backup import BackupError, backup, verify
+from app.backup import BackupError, backup, pause_restored_feeds, verify
 from app.config import DATABASE_NAME
 from app.db import connect, migrate
 from app.events.store import Journal
@@ -97,6 +97,7 @@ def _install(folder: Path, name: str, digest: str) -> None:
             migrate(engine)
         finally:
             engine.dispose()
+        pause_restored_feeds(candidate)
         _standalone(candidate)
         verify(candidate)
         with candidate.open("r+b") as file:

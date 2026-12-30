@@ -11,6 +11,8 @@ from sqlalchemy import Engine
 
 from app.db import connect, migrate
 from app.events.store import Journal, running_journal
+from app.feeds.collector import Collector
+from app.feeds.schedule import running_feeds
 from app.system.recovery import apply_pending
 from app.system.schedule import running_schedule
 
@@ -70,7 +72,8 @@ class Workspace:
     jobs: Workers
     journal: Journal
     resources: ExitStack
-    writes: WriteGate = field(default_factory=WriteGate)
+    writes: WriteGate
+    feeds: Collector
     clients: int = 0
 
 
@@ -92,8 +95,12 @@ def workspace(folder: Path):
                 schema = migrate(engine)
                 jobs = stack.enter_context(running_workers(engine, journal))
                 stack.enter_context(running_schedule(folder, journal))
+                writes = WriteGate()
+                feeds = stack.enter_context(running_feeds(engine, writes, journal))
                 journal.emit("system", "service_started")
-                _open[folder] = Workspace(engine, schema, jobs, journal, stack.pop_all())
+                _open[folder] = Workspace(
+                    engine, schema, jobs, journal, stack.pop_all(), writes, feeds
+                )
         current = _open[folder]
         current.clients += 1
     try:

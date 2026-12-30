@@ -53,7 +53,13 @@ class Observation(Input):
         return value.replace("\r\n", "\n")
 
 
-class SignalInfo(Observation):
+class SignalRecord(Observation):
+    # Imported evidence retains the full canonical article URL and feed name.
+    # Keep the existing shorter manual input limit on Observation.
+    source: Line = Field(max_length=550)
+
+
+class SignalInfo(SignalRecord):
     id: int
     archived: bool
 

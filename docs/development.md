@@ -339,3 +339,14 @@ py -3.15 check.py
 4. [前端入口](../frontend/src/features/intelligence/Intelligence.tsx)按需加载。七天分类统计只在浏览器中计算，使用后端返回的北京时间。用户可以从最新 Markdown 资料中摘录一段，核对后作为独立情报保存。写稿仍由用户选择产品事实依据。
 
 后端定向检查在根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests/test_intelligence.py backend/tests/test_intelligence_ai.py backend/tests/test_calendar.py`。前端在 `frontend` 目录运行 `npm run build` 和 `npm test -- intelligence.spec.ts`。模型测试使用内存模拟服务，验证预算、引用与错误处理，无需密钥。
+
+## Phase 6.16 RSS 订阅与自动采集
+
+参阅[使用指南](feeds.md)、[更新说明](releases/0.1.0-rc.6.md)与[迁移 0020](../backend/migrations/versions/0020_feeds.py)。本轮沿用现有依赖。
+
+1. [订阅接口](../backend/app/feeds/api.py)按项目管理订阅和收件箱。数据库分别约束同项目的文章链接与同来源的条目标识。入库在同一事务中保存情报并绑定引用。删除订阅只级联删除收件箱。
+2. [下载模块](../backend/app/feeds/transport.py)检查所有解析结果，固定连接通过检查的公网地址，按原主机名校验证书。条件请求只回送格式有效的缓存标记。[解析模块](../backend/app/feeds/parser.py)限制文档复杂度，将条目清理为纯文本。文章链接只用于显示和去重。
+3. 每个工作区共享一个[采集器](../backend/app/feeds/collector.py)和一个[定时线程](../backend/app/feeds/schedule.py)。每轮按到期时间最多取五个来源，依次执行，等待 30 秒再检查。网络操作期间释放数据库连接。定时请求先记下下一次时间，避免写入失败时每 30 秒重发。等待恢复时禁止采集，恢复的临时副本会暂停定时来源。
+4. [前端](../frontend/src/features/intelligence/Feeds.tsx)在原市场情报页切换视图。开发时使用虚构数据。[浏览器测试工厂](../backend/tests/browser_app.py)只在 Playwright 服务进程替换下载函数，未识别的源直接报错。生产入口不能导入测试工厂。
+
+执行 `.\.venv\Scripts\python.exe -m pytest backend/tests -k feed` 检查订阅模块。前端在 `frontend` 目录执行 `npm run build` 与 `npm test -- feeds.spec.ts`。全套回归在根目录运行 `py -3.15 check.py`。

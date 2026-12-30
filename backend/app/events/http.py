@@ -40,7 +40,10 @@ def module_for(route: str) -> Source:
 
 async def expected_problem(request: Request, exc: HTTPException):
     route = getattr(request.scope.get("route"), "path", "")
-    if (
+    if "/intelligence/feeds" in route:
+        if exc.status_code == 502:
+            request.state.event_code = "feed_failed"
+    elif (
         module_for(route) in ("writing", "planning", "intelligence")
         or "/settings/providers/" in route
     ):
