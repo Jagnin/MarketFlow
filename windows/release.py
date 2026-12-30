@@ -82,6 +82,8 @@ def check_tracked(files: list[str]) -> None:
                 "cookies.txt",
                 "cookies.json",
                 "credentials.json",
+                "backup-schedule.json",
+                "backup-restore.json",
                 "secrets.json",
                 "storagestate.json",
             }

@@ -2,14 +2,17 @@
 
 import os
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from secrets import token_hex
 from threading import Lock
 
 from sqlalchemy import Engine
 
 from app.db import connect, migrate
 from app.events.store import Journal, running_journal
+from app.system.recovery import apply_pending
+from app.system.schedule import running_schedule
 
 from .runtime import Workers, running_workers
 
@@ -35,12 +38,39 @@ def workspace_lock(folder: Path):
 
 
 @dataclass
+class WriteGate:
+    """Exclude overlapping workspace changes while arming an offline restore."""
+
+    session: str = field(default_factory=lambda: token_hex(16))
+    pending: bool = False
+    reserving: bool = False
+    writers: int = 0
+    lock: Lock = field(default_factory=Lock)
+
+    def enter(self, restore: bool) -> str | None:
+        with self.lock:
+            if self.pending:
+                return "工作区等待恢复。请先在系统设置的数据备份中取消恢复，或安全退出后重新启动。"
+            if self.reserving or (restore and self.writers):
+                return "工作区有其他操作正在进行，请稍后再试。"
+            self.reserving = restore
+            self.writers += 1
+        return None
+
+    def leave(self) -> None:
+        with self.lock:
+            self.writers -= 1
+            self.reserving = False
+
+
+@dataclass
 class Workspace:
     engine: Engine
     schema: str
     jobs: Workers
     journal: Journal
     resources: ExitStack
+    writes: WriteGate = field(default_factory=WriteGate)
     clients: int = 0
 
 
@@ -58,8 +88,10 @@ def workspace(folder: Path):
                 stack.callback(engine.dispose)
                 stack.enter_context(workspace_lock(folder))
                 journal = stack.enter_context(running_journal(folder))
+                apply_pending(folder, journal)
                 schema = migrate(engine)
                 jobs = stack.enter_context(running_workers(engine, journal))
+                stack.enter_context(running_schedule(folder, journal))
                 journal.emit("system", "service_started")
                 _open[folder] = Workspace(engine, schema, jobs, journal, stack.pop_all())
         current = _open[folder]

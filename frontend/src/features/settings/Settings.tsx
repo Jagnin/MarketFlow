@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Activity, Database, LoaderCircle, RefreshCw, RotateCcw, Save, ScrollText, SlidersHorizontal } from 'lucide-react'
 import { Dialog } from '../../shared/Dialog'
 import { yuan } from '../writing/api'
 import { LogCenter } from '../logs/LogCenter'
 import { logLink } from '../logs/api'
 import { system, type Overview } from './api'
-import { Backups } from './Backups'
 import { DiagnosticsPanel } from './DiagnosticsPanel'
 import { PreferencesForm, convert, fromSaved, type Draft } from './PreferencesForm'
 import { providerName } from './ProviderOptions'
 import '../../styles/settings.css'
+
+const Backups = lazy(() => import('./Backups').catch(() => ({
+  default: () => <p role="alert">无法加载数据备份，请确认本机服务已启动，再刷新页面。</p>,
+})))
 
 const sections = [
   { title: '模型与预算', icon: SlidersHorizontal },
@@ -20,7 +23,8 @@ const sections = [
 type Section = typeof sections[number]['title']
 
 export function Settings({ guard }: { guard: (dirty: boolean) => void }) {
-  const [section, open] = useState<Section>(() => logLink() ? '运行日志' : '模型与预算')
+  const [section, open] = useState<Section>(() => logLink() ? '运行日志' :
+    location.hash === '#settings/backups' ? '数据备份' : '模型与预算')
   const [saved, update] = useState<Overview>()
   const [draft, edit] = useState<Draft>()
   const [operation, begin] = useState<'load' | 'save' | 'reset' | null>('load')
@@ -142,7 +146,9 @@ export function Settings({ guard }: { guard: (dirty: boolean) => void }) {
         </div>
       </form>}
     </>}
-    {section === '数据备份' && <Backups />}
+    {section === '数据备份' && <Suspense fallback={<p role="status">正在加载数据备份…</p>}>
+      <Backups />
+    </Suspense>}
     <div hidden={section !== '系统诊断'}><DiagnosticsPanel overview={saved} /></div>
     {section === '运行日志' && <LogCenter job={logLink()?.[1]} />}
     {confirm && saved && <Dialog title="恢复默认设置" busy={busy} close={() => ask(false)}>

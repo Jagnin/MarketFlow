@@ -15,6 +15,7 @@ import { Accounts } from './features/accounts/Accounts'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { Jobs } from './features/jobs/Jobs'
 import { Settings } from './features/settings/Settings'
+import { RecoveryNotice } from './features/settings/RecoveryNotice'
 import { LogCenter } from './features/logs/LogCenter'
 import { logLink } from './features/logs/api'
 import { CurrentJobs, useJobs } from './features/jobs/useJobs'
@@ -77,7 +78,7 @@ function reviewLink() {
 }
 
 function currentView(): Page {
-  if (logLink()) return 'settings'
+  if (logLink() || location.hash === '#settings/backups') return 'settings'
   const match = reviewLink()
   if (match) return Number(match[2])
   return (Object.keys(routes) as (keyof typeof routes)[]).find(k => routes[k] === location.hash) ?? 'board'
@@ -294,6 +295,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <button className="wall-trigger" aria-label="更换背景" aria-haspopup="dialog" title="更换背景"
           disabled={!background.loaded} onClick={background.open}><Wallpaper /><span>更换背景</span></button>
       </header>
+      {view === 'board' && <RecoveryNotice />}
       {view === 'settings' ? <Settings key={settingsVisit} guard={setEditing} /> : current ? <>
         {(view === 'board' || view === 'queue') && <Workbench key={view + current.id} product={current.id}
           queue={view === 'queue'} write={() => writeFrom()} open={navigate} />}
@@ -357,6 +359,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>在「AI 写稿」中选段，选择不同平台和稿型，同题生成的稿件可以独立审核。</li>
         <li>在「任务中心」查看当前项目的后台进度、结果和日志。付费任务不会自动重试，取消也可能产生已发出请求的费用。</li>
         <li>「系统设置」对整个工作区生效，可调整生成方式和预算、管理本机备份、检查数据库与版本。</li>
+        <li>在「数据备份」可以设置每日自动备份。确认恢复后暂停写入，安全退出并重新启动才会切换工作区。</li>
         <li>遇到报错，可在「系统设置 → 运行日志」中搜索追踪号或任务编号，查看处理建议或导出诊断报告。</li>
         <li>从工作台打开稿件，核对原文，提交审核后逐份批准或退回。修改已批稿件会生成新草稿。</li>
         <li>在审核页选择「添加配图」，使用本机模型绘制或导入图片。采用、更换或移除配图都需要重新审核。</li>

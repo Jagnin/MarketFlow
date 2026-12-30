@@ -315,3 +315,16 @@ py -3.15 check.py
 3. [对比窗口](../frontend/src/features/review/RevisionCompare.tsx)仅将旧标题和正文带入[原编辑器](../frontend/src/features/review/ReviewPage.tsx)。继续使用当前版号和审核事件校验保存请求。取消不会写入，保存会产生待重新审核的草稿。遇到版本冲突，页面保留输入，用户可复制后刷新。
 
 在前端目录运行 `npm test -- text-diff.spec.ts revision-compare.spec.ts gallery.spec.ts`，检查文字还原、长文折叠、窄屏、配图调序、复用旧稿和跨窗口冲突。完整回归在仓库根目录运行 `py -3.15 check.py`。
+
+## Phase 6.14 自动备份与工作区恢复
+
+阅读[操作指南](reliability.md)和[本轮更新](releases/0.1.0-rc.4.md)。没有新增运行依赖或业务库迁移。
+
+- [备份接口](../backend/app/system/backups.py)只接受当前工作区已识别的备份文件名。[文件检查](../backend/app/system/backup_files.py)排除重定向目录、多重硬链接和未知文件。备份列表每页 20 份，校验时重新解析文件名。
+- [每日计划](../backend/app/system/schedule.py)跟随工作区启动和停止。多窗口共用一个调度线程。计划与恢复记录放在业务库外，以临时文件写入后替换，恢复旧库不回退计划。
+- [工作区](../backend/app/jobs/workspace.py)持有系统文件锁。安排恢复时检查在途写请求及后台任务，确认后仅允许读取、校验与撤销。浏览器随请求携带首次连接时的会话编号，防止旧标签页跨重启保存。该编号用于识别过期窗口，不提供登录认证。
+- [恢复实现](../backend/app/system/recovery.py)在服务启动、业务库首次连接前执行。先将待处理标记改为执行中，再将候选文件复制到同盘临时目录，核对 SHA-256、完整性和版本，必要时升级副本。当前库备份校验通过后才替换。中断不会重放已开始的请求。文件摘要只用于核对与确认时的一致性。
+
+在仓库根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests/test_recovery.py backend/tests/test_schedule.py backend/tests/test_system_backups.py`，在前端目录运行 `npm run build` 和 `npm test -- backups.spec.ts settings.spec.ts`。恢复演练只使用临时目录，调度测试使用可控时钟，避免改动本机时间与真实数据。
+
+本轮另在 Windows 临时工作区进行三次独立服务启动的浏览器演练。备份两个示例项目，添加第三个项目后安排恢复。第二次启动核对项目数回到两个，选择「恢复前」备份。第三次启动确认三个项目和新增项目名称均已恢复。见[恢复结果](images/backup-center.png)。

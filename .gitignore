@@ -48,6 +48,8 @@ marketflow-diagnostics.json
 *.db
 *.db-*
 .jobs.lock
+backup-schedule.json
+backup-restore.json
 *.db3
 *.db3-*
 *.sqlite

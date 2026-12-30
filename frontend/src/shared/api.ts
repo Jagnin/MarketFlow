@@ -19,14 +19,18 @@ export function limitation(text: string) {
   return /不支持|暂不|仅限|仅支持|不能|不提供|不允许|不得|不可用|上限|不适用/.test(text)
 }
 
+// Keep the first server session for this tab so an old editor cannot write to a restored DB.
+let session: string | null = null
+
 export async function apiResponse(path: string, options: RequestInit = {}): Promise<Response> {
   const response = await fetch('/api' + path, {
     ...options,
-    headers: { 'X-MarketFlow': '1', ...options.headers },
+    headers: { 'X-MarketFlow': '1', ...(session && { 'X-MarketFlow-Session': session }), ...options.headers },
   }).catch(error => {
     if (error.name === 'AbortError') throw error
     throw new Error('无法连接本机服务，请检查 MarketFlow 是否仍在运行。')
   })
+  session ??= response.headers.get('X-MarketFlow-Session')
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const message = typeof body?.detail === 'string' ? body.detail : '请求失败，请刷新后重试。'

@@ -49,6 +49,12 @@ CATALOG = {
     "settings_reset": Description("info", "已恢复本机默认设置"),
     "backup_created": Description("info", "已创建并校验数据库备份"),
     "backup_verified": Description("info", "备份完整性校验通过"),
+    "backup_schedule": Description("info", "已更新自动备份计划"),
+    "restore_pending": Description("warning", "已确认恢复，等待重启"),
+    "restore_cancelled": Description("info", "已取消恢复"),
+    "restore_applied": Description("info", "已恢复工作区并保留恢复前备份"),
+    "restore_failed": Description("error", "恢复失败，保留了原工作区", DATABASE),
+    "restore_unconfirmed": Description("warning", "未能记录恢复结果，请核对工作区和备份"),
     "backup_failed": Description(
         "error", "备份操作未完成", "请检查可用空间和目录权限。校验未通过的备份暂勿用于恢复。"
     ),

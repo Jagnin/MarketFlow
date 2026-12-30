@@ -70,6 +70,8 @@ def test_private_paths():
         "a/test.pFX.bak",
         "private/test",
         "work.sqlite3-wal",
+        "backup-restore.json",
+        "config/backup-schedule.json",
         "test.db-shm",
         "var/test",
         "exports/post.md",

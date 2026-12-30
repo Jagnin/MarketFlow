@@ -20,6 +20,8 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## 当前进度
 
+**第十四轮 · [自动备份与工作区恢复](docs/releases/0.1.0-rc.4.md)**　在「系统设置 → 数据备份」按类型筛选和校验历史记录，按需开启每天一次的本机备份。确认恢复后可撤销，安全退出并重启时先保存当前工作区，再切换到指定备份。[查看界面](docs/images/backup-center.png) · [操作指南](docs/reliability.md)
+
 **第十三轮 · [稿件版本对比](docs/releases/0.1.0-rc.3.md)**　在审核中心打开有两个或更多版本的稿件，点「对比版本」查看文案、写稿依据和配图的变化。可载入旧标题和正文继续编辑，保留当前资料和配图。保存后生成新草稿，需重新审核。[查看界面](docs/images/review-compare.png)
 
 **第十二轮 · [开源与发行安全](docs/releasing.md)**　构建时核对版本、许可和附件，生成可对照源码提交的版本清单与中文发行说明。公开下载以 [Releases](https://github.com/Jagnin/MarketFlow/releases) 为准。应用不会在后台检查、下载或安装更新。
@@ -64,7 +66,7 @@ py -3.15 run.py
 
 首次启动会联网安装锁定的依赖并构建前端。在浏览器打开 [本机工作区](http://127.0.0.1:8000)，用 `Ctrl+C` 停止服务。依赖和构建结果有效时可离线启动。更新前端源码或页面资源损坏后，启动器会自动重建。升级到此版时会重新构建一次。
 
-已有数据库需要升级时，程序会在数据目录的 `backups/` 下先创建并校验一份备份。日常重启不会自动保存新快照。要手动备份、恢复到新目录或检查本机故障，请参阅[数据维护指南](docs/reliability.md)。
+已有数据库需要升级时，程序会在数据目录的 `backups/` 下先创建并校验一份备份。每日自动备份默认关闭，启用后会在错过计划的下次启动时补备一次。整库恢复会回退用量记录，请核对实际账单。详见[数据维护指南](docs/reliability.md)。
 
 打开「松页笔记」的使用说明，切换 v1 和 v2，查看导出格式的变化。切换到「晴格清单」，观察同名的 `guide.md` 如何独立保存。所有预置资料均为虚构。希望从空白开始时，在第一次启动前复制 [.env.example](.env.example) 为 `.env`，并设置 `MARKETFLOW_DEMO=false`。
 

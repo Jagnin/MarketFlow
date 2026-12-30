@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.plan_confirmations = TicketStore[PreparedPlan]()
             application.state.art_receipts = deque(maxlen=64)
             application.state.jobs = local.jobs
+            application.state.writes = local.writes
             application.state.journal = local.journal
             yield
 
@@ -82,6 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not size.isdecimal() or "transfer-encoding" in headers:
                 return error(411, "请使用带文件长度的请求。")
             path = request.url.path.rstrip("/")
+            gate = request.app.state.writes
+            if headers.get("x-marketflow-session", gate.session) != gate.session:
+                return error(409, "工作区已重新启动，请保留未保存的内容并刷新页面后再操作。")
             if "/calendar" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "排期请求过大，请缩短选题与备注。")
             if (path == "/api/products" or "/profile" in path) and (
@@ -115,11 +119,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "图片不能超过 10 MiB。" if is_cover else "每份 Markdown 文件不能超过 1 MiB。",
                 )
 
+            if path not in {"/api/settings/backups/cancel", "/api/settings/backups/verify"}:
+                problem = gate.enter(path == "/api/settings/backups/restore")
+                if problem:
+                    return error(409, problem)
+                request.state.writing = True
         return None
 
     @app.middleware("http")
     async def local_requests(request: Request, call_next):
-        return await observe(request, call_next, check_local)
+        try:
+            response = await observe(request, call_next, check_local)
+            if request.url.path.startswith("/api/"):
+                response.headers["X-MarketFlow-Session"] = request.app.state.writes.session
+            return response
+        finally:
+            if getattr(request.state, "writing", False):
+                request.app.state.writes.leave()
 
     app.add_exception_handler(HTTPException, expected_problem)
 
@@ -129,7 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith("/api/settings/logs"):
             return error(422, "请核对日志筛选条件和诊断报告的导出确认。")
         if request.url.path.startswith("/api/settings/backups"):
-            return error(422, "请确认备份操作，校验时请选择已有的备份文件。")
+            return error(422, "请核对备份文件和确认选项。时间应为整点，自动保留份数为 1 到 30。")
         if request.url.path.startswith("/api/settings/providers/"):
             return error(422, "请核对供应商、设置版本与查询确认。")
         if request.url.path.startswith("/api/settings"):

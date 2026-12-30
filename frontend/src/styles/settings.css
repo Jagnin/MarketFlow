@@ -1,4 +1,9 @@
 .settings {max-width:1330px;overflow-wrap:anywhere}
+.recovery-notice {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--paper);
+  border-bottom:1px solid var(--edge);padding:12px clamp(16px,3vw,44px);font-size:14px;
+}
+.recovery-notice span {flex:1 1 300px}
 .settings .page-heading {margin-bottom:12px}
 .settings .page-heading .button {flex:none}
 .settings-tabs {display:flex;border:1px solid var(--edge);background:var(--paper);border-radius:var(--panel-radius);padding-inline:clamp(10px,2vw,20px);gap:24px;margin-bottom:18px}

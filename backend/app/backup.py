@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
+from typing import Literal
 from uuid import uuid4
 
 from .config import DATABASE_NAME, data_directory
@@ -70,14 +71,19 @@ def _copy(source: Path, target: Path) -> None:
     verify(target)
 
 
-def backup(directory: Path, *, before_upgrade: bool = False) -> Path:
+def backup(
+    directory: Path,
+    *,
+    before_upgrade: bool = False,
+    kind: Literal["manual", "auto", "pre-restore"] = "manual",
+) -> Path:
     source = directory / DATABASE_NAME
     if not source.is_file():
         raise BackupError("找不到待备份的数据库，请核对数据目录。")
     backups = directory / "backups"
     backups.mkdir(mode=0o700, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    tag = "pre-upgrade" if before_upgrade else "manual"
+    tag = "pre-upgrade" if before_upgrade else kind
     destination = backups / f"marketflow-{tag}-{stamp}-{uuid4().hex[:12]}.sqlite3"
     with TemporaryDirectory(dir=backups) as tmp:
         snapshot = Path(tmp) / DATABASE_NAME
