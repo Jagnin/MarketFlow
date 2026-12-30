@@ -19,6 +19,7 @@ MODULES: tuple[tuple[str, Source], ...] = (
     ("/dashboard", "dashboard"),
     ("/assets", "assets"),
     ("/calendar", "calendar"),
+    ("/intelligence", "intelligence"),
     ("/prompts", "prompts"),
     ("/jobs", "jobs"),
     ("/accounts", "accounts"),
@@ -39,7 +40,10 @@ def module_for(route: str) -> Source:
 
 async def expected_problem(request: Request, exc: HTTPException):
     route = getattr(request.scope.get("route"), "path", "")
-    if module_for(route) in ("writing", "planning") or "/settings/providers/" in route:
+    if (
+        module_for(route) in ("writing", "planning", "intelligence")
+        or "/settings/providers/" in route
+    ):
         request.state.event_code = model_failure(exc.status_code, exc.detail)
     return await http_exception_handler(request, exc)
 
@@ -65,7 +69,7 @@ def classify(request: Request, status: int) -> tuple[Source, str] | None:
         return source, "database_unavailable"
     if source == "image" and status in (502, 503):
         return source, "image_error"
-    if source in ("writing", "planning") and status == 502:
+    if source in ("writing", "planning", "intelligence") and status == 502:
         return source, "provider_error"
     code = {
         403: "operation_denied",

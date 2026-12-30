@@ -33,7 +33,7 @@ export function CostsPanel({ operations: { costs }, navigate }: ActivityProps) {
     </div>
     {costs.length ? <div className="dash-charges">{costs.map(row =>
       <div key={row.kind}>
-        <span>{row.kind === 'writing' ? 'AI 写稿' : '图文策划'}</span>
+        <span>{{ writing: 'AI 写稿', plan: '图文策划', intelligence: '智能选题' }[row.kind]}</span>
         <strong>{yuan(row.estimated_micro)}</strong>
         <small>待核对预留 {yuan(row.held_micro)}</small>
       </div>)}</div> : <p className="dash-note">暂无模型费用记录。本机模板和本机绘图不计入文本模型费用。</p>}

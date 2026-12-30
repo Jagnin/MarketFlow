@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, Inbox, List, Plus, RefreshCw, X } from 'lucide-re
 import { AsyncView } from '../../shared/AsyncView'
 import { channels } from '../review/api'
 import type { Seed } from '../writing/Writer'
-import { calendar, type CalendarData, type Focus } from './api'
+import { calendar, type CalendarData, type CalendarFocus } from './api'
 import { beijing, entries, overdue, stages, startAt, type Entry, type View } from './entries'
 import { Agenda, type Actions } from './Agenda'
 import { MonthGrid, MonthPicker } from './MonthGrid'
@@ -12,7 +12,7 @@ import '../../styles/calendar.css'
 
 type Props = Pick<Actions, 'open' | 'publish'> & {
   product: number
-  focus?: Focus
+  focus?: CalendarFocus
   guard: (value: boolean) => void
   write: (source: Seed) => void
 }
@@ -42,7 +42,8 @@ function useClock(timestamp: string) {
 }
 
 function Planner({ product, focus, guard, open, publish, write, initial }: Props & { initial: CalendarData }) {
-  const [start] = useState(() => startAt(initial, focus))
+  const [start] = useState(() => focus && 'day' in focus
+    ? { day: focus.day, editing: undefined, message: undefined } : startAt(initial, focus))
   const [data, setData] = useState(initial)
   const [day, setDay] = useState(start.day)
   const [view, setView] = useState<View>('month')

@@ -54,6 +54,14 @@ def _saved(db: Session, product_id: int) -> Overview:
 
 def schedule(db: Session, product_id: int, body: Create, plan_id: int | None = None) -> Overview:
     revision_id = _target(db, product_id, body.target)
+    stage(db, product_id, body, revision_id, plan_id)
+    return _saved(db, product_id)
+
+
+def stage(
+    db: Session, product_id: int, body: Create, revision_id: int | None, plan_id: int | None = None
+) -> CalendarPlan:
+    """Add a validated calendar target under the caller's existing write lock."""
     duplicate = select(CalendarPlan.id).where(
         CalendarPlan.product_id == product_id, CalendarPlan.cancelled_at.is_(None)
     )
@@ -88,7 +96,7 @@ def schedule(db: Session, product_id: int, body: Create, plan_id: int | None = N
     plan.channel = idea.channel if idea else None
     plan.kind = idea.kind if idea else None
     db.add(plan)
-    return _saved(db, product_id)
+    return plan
 
 
 def cancel(db: Session, product_id: int, plan_id: int, body: Cancel) -> Overview:

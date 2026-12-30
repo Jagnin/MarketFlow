@@ -5,6 +5,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.intelligence.models import IntelCharge
 from app.jobs import state as jobs
 from app.library.markdown import read_blocks
 from app.library.models import Document, Version
@@ -106,13 +107,16 @@ def prepare(
 
 
 def monthly_charges(now: str, product_id: int | None = None):
-    """One statement sees a consistent snapshot of both kinds of paid attempts."""
+    """One statement sees a consistent snapshot of all model attempts."""
     writing = select(DraftRun.cost_micro, DraftRun.input_tokens, DraftRun.created_at).where(
         DraftRun.created_at >= now[:7], DraftRun.model != "mock"
     )
     planning = select(PlanCharge.cost_micro, PlanCharge.input_tokens, PlanCharge.created_at).where(
         PlanCharge.created_at >= now[:7]
     )
+    intelligence = select(
+        IntelCharge.cost_micro, IntelCharge.input_tokens, IntelCharge.created_at
+    ).where(IntelCharge.created_at >= now[:7])
     if product_id is not None:
         writing = writing.join(Version).join(Document).where(Document.product_id == product_id)
         planning = (
@@ -121,7 +125,8 @@ def monthly_charges(now: str, product_id: int | None = None):
             .join(Document)
             .where(Document.product_id == product_id)
         )
-    return writing.union_all(planning).subquery()
+        intelligence = intelligence.where(IntelCharge.product_id == product_id)
+    return writing.union_all(planning, intelligence).subquery()
 
 
 def budget(db: Session, settings: Settings, now: str) -> Budget:

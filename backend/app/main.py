@@ -19,6 +19,8 @@ from .db import Database
 from .events.api import router as logs_router
 from .events.failures import database_failure
 from .events.http import expected_problem, observe
+from .intelligence.api import router as intelligence_router
+from .intelligence.generation import Prepared as PreparedIdeas
 from .jobs.api import router as jobs_router
 from .jobs.workspace import workspace
 from .library.api import router
@@ -60,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.reload_writing = settings is None
             application.state.confirmations = Confirmations()
             application.state.plan_confirmations = TicketStore[PreparedPlan]()
+            application.state.intelligence_confirmations = TicketStore[PreparedIdeas]()
             application.state.art_receipts = deque(maxlen=64)
             application.state.jobs = local.jobs
             application.state.writes = local.writes
@@ -88,6 +91,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return error(409, "工作区已重新启动，请保留未保存的内容并刷新页面后再操作。")
             if "/calendar" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "排期请求过大，请缩短选题与备注。")
+            if "/intelligence" in path and (len(size) > 5 or int(size) > 32768):
+                return error(413, "情报请求过大，请缩短摘要后重试。")
             if (path == "/api/products" or "/profile" in path) and (
                 len(size) > 5 or int(size) > 16384
             ):
@@ -152,6 +157,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查项目与任务编号。")
+        if "/intelligence" in request.url.path:
+            return error(422, "请核对情报来源、日期、摘要、选题参数和版本，勿填写凭据。")
         if "/calendar" in request.url.path:
             return error(
                 422,
@@ -257,6 +264,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs_router)
     app.include_router(dashboard_router)
     app.include_router(calendar_router)
+    app.include_router(intelligence_router)
     app.include_router(templates_router)
     app.include_router(images_router)
     app.include_router(projects_router)

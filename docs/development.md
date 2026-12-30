@@ -328,3 +328,14 @@ py -3.15 check.py
 在仓库根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests/test_recovery.py backend/tests/test_schedule.py backend/tests/test_system_backups.py`，在前端目录运行 `npm run build` 和 `npm test -- backups.spec.ts settings.spec.ts`。恢复演练只使用临时目录，调度测试使用可控时钟，避免改动本机时间与真实数据。
 
 本轮另在 Windows 临时工作区进行三次独立服务启动的浏览器演练。备份两个示例项目，添加第三个项目后安排恢复。第二次启动核对项目数回到两个，选择「恢复前」备份。第三次启动确认三个项目和新增项目名称均已恢复。见[恢复结果](images/backup-center.png)。
+
+## Phase 6.15 市场情报与智能选题
+
+阅读[使用指南](intelligence.md)和[第十五轮说明](releases/0.1.0-rc.5.md)。本轮未引入新的运行依赖。
+
+1. [迁移 0019](../backend/migrations/versions/0019_intelligence.py)增加情报、选题、引用与费用四张表。情报原文保存后只能归档和恢复。选题通过关联表按顺序引用情报，不复制整段资料。存在数据时禁止直接回退此迁移。
+2. [选题接口](../backend/app/intelligence/api.py)以项目编号限定访问。[模板和模型提示词](../backend/app/intelligence/prompt.py)使用相同的候选结构。[调用流程](../backend/app/intelligence/generation.py)使用独立确认票和策划模型，检查预算、先保存预留，再释放数据库写锁调用模型。收到回执后先记用量，再检查结果和来源。选题为单次同步请求，不进入任务队列。
+3. [选题服务](../backend/app/intelligence/service.py)对人工决策检查版本号。加入日历时和[日历服务](../backend/app/calendar/service.py)共用重复检查，在一个事务内完成排期和选题关联。只有仍然匹配的独立选题排期才会带入写稿页作为待关联计划。取消后的排期不阻止重新安排。
+4. [前端入口](../frontend/src/features/intelligence/Intelligence.tsx)按需加载。七天分类统计只在浏览器中计算，使用后端返回的北京时间。用户可以从最新 Markdown 资料中摘录一段，核对后作为独立情报保存。写稿仍由用户选择产品事实依据。
+
+后端定向检查在根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests/test_intelligence.py backend/tests/test_intelligence_ai.py backend/tests/test_calendar.py`。前端在 `frontend` 目录运行 `npm run build` 和 `npm test -- intelligence.spec.ts`。模型测试使用内存模拟服务，验证预算、引用与错误处理，无需密钥。

@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.intelligence.models import IntelCharge
 from app.jobs.models import Job
 from app.jobs.state import ACTIVE
 from app.library.models import Document, Version
@@ -42,7 +43,7 @@ class JobCounts(BaseModel):
 
 
 class Cost(BaseModel):
-    kind: Literal["writing", "plan"]
+    kind: Literal["writing", "plan", "intelligence"]
     estimated_micro: int
     held_micro: int
 
@@ -123,21 +124,26 @@ def _costs(db: Session, product_id: int, start: date, stop: date) -> list[Cost]:
     # A failed call with a usage receipt is still chargeable. A missing receipt
     # keeps the reservation separate, just like the monthly budget calculation.
     rows = []
-    for kind, charge in (("writing", DraftRun), ("plan", PlanCharge)):
+    for kind, charge in (
+        ("writing", DraftRun),
+        ("plan", PlanCharge),
+        ("intelligence", IntelCharge),
+    ):
         total = func.sum(charge.cost_micro)
         query = select(
             total.filter(charge.input_tokens.is_not(None)),
             total.filter(charge.input_tokens.is_(None)),
         ).select_from(charge)
-        if charge is PlanCharge:
-            query = query.join(Revision)
+        if charge is IntelCharge:
+            query = query.where(IntelCharge.product_id == product_id)
         else:
-            query = query.where(DraftRun.state != "skipped")
+            if charge is PlanCharge:
+                query = query.join(Revision)
+            else:
+                query = query.where(DraftRun.state != "skipped")
+            query = query.join(Version).join(Document).where(Document.product_id == product_id)
         estimated, held = db.execute(
-            query.join(Version)
-            .join(Document)
-            .where(
-                Document.product_id == product_id,
+            query.where(
                 charge.model != "mock",
                 charge.created_at >= start.isoformat(),
                 charge.created_at < stop.isoformat(),

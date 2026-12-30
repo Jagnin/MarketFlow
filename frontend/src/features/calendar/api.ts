@@ -21,6 +21,7 @@ export type PlanInput = {
 
 export type Origin = Pick<Plan, 'id' | 'version' | 'planned_at'>
 export type Focus = { run: number; revision: number; origin?: Origin }
+export type CalendarFocus = Focus | { day: string }
 
 const path = (product: number) => '/' + product + '/calendar'
 function change(url: string, method: string, body: object) {

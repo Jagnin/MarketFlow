@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   ChartNoAxesCombined, Check, ChevronRight, CircleHelp, ClipboardCheck, FolderOpen, HardDrive, History, LayoutDashboard, LibraryBig, Wallpaper,
-  CalendarDays, Images, ListChecks, Menu, Moon, PenLine, Plus, Send, Settings2, Sun, TextQuote, UsersRound, X,
+  CalendarDays, Images, ListChecks, Menu, Moon, PenLine, Plus, Radar, Send, Settings2, Sun, TextQuote, UsersRound, X,
 } from 'lucide-react'
 import { api, type Product } from './shared/api'
 import { AsyncView } from './shared/AsyncView'
@@ -21,7 +21,7 @@ import { logLink } from './features/logs/api'
 import { CurrentJobs, useJobs } from './features/jobs/useJobs'
 import { useDrawing } from './features/review/drawing'
 import { useBackground } from './features/appearance/BackgroundPicker'
-import type { Focus } from './features/calendar/api'
+import type { CalendarFocus, Focus } from './features/calendar/api'
 import { desktop, firstDesktopVisit } from './features/onboarding/desktop'
 
 const Welcome = lazy(() => import('./features/onboarding/Welcome').catch(() => ({
@@ -42,6 +42,13 @@ const ProjectDialog = lazy(() => import('./features/projects/ProjectDialog').cat
   default: ({ close }: { close: () => void }) => <Dialog title="项目设置" close={close}>
     <p role="alert">无法加载项目设置，请检查本机服务并刷新页面。</p>
   </Dialog>,
+})))
+
+const Intelligence = lazy(() => import('./features/intelligence/Intelligence').catch(() => ({
+  default: () => <div className="empty" role="alert">
+    <p>无法加载市场情报，请确认本机服务已启动，再刷新页面。</p>
+    <button className="button" onClick={() => location.reload()}>刷新页面</button>
+  </div>,
 })))
 
 const Calendar = lazy(() => import('./features/calendar/Calendar').catch(() => ({
@@ -67,6 +74,7 @@ const Prompts = lazy(() => import('./features/prompts/Prompts').catch(() => ({
 })))
 
 const routes = {
+  intelligence: '#intelligence',
   board: '', dashboard: '#dashboard', calendar: '#calendar', queue: '#review', writer: '#write', jobs: '#jobs', accounts: '#accounts',
   publish: '#publish', library: '#library', assets: '#assets', prompts: '#prompts', history: '#history', settings: '#settings',
 }
@@ -117,7 +125,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const [settingsVisit, revisitSettings] = useState(0)
   const [source, setSource] = useState<Seed>()
   const [publishItem, setPublishItem] = useState<string>()
-  const [calendarItem, setCalendarItem] = useState<Focus>()
+  const [calendarItem, setCalendarItem] = useState<CalendarFocus>()
   const [editing, setEditing] = useState(false)
   const drawing = useDrawing()
   const [modal, setModal] = useState<'create' | 'project' | 'help' | 'welcome' | null>(
@@ -130,7 +138,7 @@ function Workspace({ initial }: { initial: Product[] }) {
   const current = products.find(p => p.id === selected) ?? (missingProduct ? undefined : products[0])
   const tasks = useJobs(current?.id, view === 'jobs')
   const title = typeof view === 'number' ? '稿件审核' :
-    { library: '项目资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
+    { intelligence: '市场情报', library: '项目资料', prompts: '提示词管理', history: '版本记录', writer: 'AI 写稿', jobs: '任务中心', board: '工作台',
       dashboard: '运营概览', calendar: '内容日历', assets: '素材中心', queue: '审核中心', accounts: '账号中心', publish: '发布中心', settings: '系统设置' }[view]
 
   useEffect(() => {
@@ -174,7 +182,7 @@ function Workspace({ initial }: { initial: Product[] }) {
     return () => window.removeEventListener('hashchange', followLink)
   }, [view, editing, current?.id, modal])
 
-  function navigate(next: Page, target?: string | Focus) {
+  function navigate(next: Page, target?: string | CalendarFocus) {
     if (view !== next && !allowLeave(editing)) return
     if (typeof next === 'number' && current) setSelected(current.id)
     setPublishItem(next === 'publish' && typeof target === 'string' ? target : undefined)
@@ -197,7 +205,8 @@ function Workspace({ initial }: { initial: Product[] }) {
   function switchTo(p: Product, destination?: 'library' | 'writer') {
     if (!allowLeave(editing)) return false
     const next = destination ?? (view === 'board' || view === 'dashboard' || view === 'queue' || view === 'jobs'
-      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar' ? view : 'library')
+      || view === 'accounts' || view === 'publish' || view === 'assets' || view === 'prompts' || view === 'calendar'
+      || view === 'intelligence' ? view : 'library')
     if (next === 'writer') setSource(undefined)
     setPublishItem(undefined)
     setCalendarItem(undefined)
@@ -245,6 +254,8 @@ function Workspace({ initial }: { initial: Product[] }) {
           onClick={() => navigate('board')}><LayoutDashboard />工作台</button>
         <button className="nav-item" aria-current={view === 'dashboard' ? 'page' : undefined}
           onClick={() => navigate('dashboard')}><ChartNoAxesCombined />运营概览</button>
+        <button className="nav-item" aria-current={view === 'intelligence' ? 'page' : undefined}
+          onClick={() => navigate('intelligence')}><Radar />市场情报</button>
         <button className="nav-item" aria-current={view === 'calendar' ? 'page' : undefined}
           onClick={() => navigate('calendar')}><CalendarDays />内容日历</button>
         <button className="nav-item" aria-current={view === 'writer' ? 'page' : undefined}
@@ -310,6 +321,10 @@ function Workspace({ initial }: { initial: Product[] }) {
           review={() => navigate('queue')} accounts={() => navigate('accounts')} open={navigate} guard={setEditing} />}
         {view === 'accounts' && <Accounts key={current.id} product={current.id} />}
         {view === 'dashboard' && <Dashboard product={current.id} navigate={navigate} />}
+        {view === 'intelligence' && <Suspense fallback={<div className="empty" role="status">正在打开市场情报…</div>}>
+          <Intelligence key={current.id} product={current} guard={setEditing} write={writeFrom}
+            calendar={at => navigate('calendar', at ? { day: at.slice(0, 10) } : undefined)} />
+        </Suspense>}
         {view === 'calendar' && <Suspense fallback={<div className="empty" role="status">正在打开内容日历…</div>}>
           <Calendar key={current.id} product={current.id} focus={calendarItem} guard={setEditing}
             open={navigate} publish={key => navigate('publish', key)} write={writeFrom} />
@@ -359,6 +374,7 @@ function Workspace({ initial }: { initial: Product[] }) {
         <li>在「AI 写稿」中选段，选择不同平台和稿型，同题生成的稿件可以独立审核。</li>
         <li>在「任务中心」查看当前项目的后台进度、结果和日志。付费任务不会自动重试，取消也可能产生已发出请求的费用。</li>
         <li>「系统设置」对整个工作区生效，可调整生成方式和预算、管理本机备份、检查数据库与版本。</li>
+        <li>「市场情报」支持录入线索，按平台和读者生成选题。先核对来源，再决定写稿或加入日历。</li>
         <li>在「数据备份」可以设置每日自动备份。确认恢复后暂停写入，安全退出并重新启动才会切换工作区。</li>
         <li>遇到报错，可在「系统设置 → 运行日志」中搜索追踪号或任务编号，查看处理建议或导出诊断报告。</li>
         <li>从工作台打开稿件，核对原文，提交审核后逐份批准或退回。修改已批稿件会生成新草稿。</li>
