@@ -15,6 +15,7 @@ from .assets.templates import router as templates_router
 from .briefings.api import router as briefings_router
 from .briefings.generation import Prepared as PreparedBriefing
 from .calendar.api import router as calendar_router
+from .campaigns.api import router as campaigns_router
 from .config import DIST, Settings
 from .dashboard.api import router as dashboard_router
 from .db import Database
@@ -95,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             gate = request.app.state.writes
             if headers.get("x-marketflow-session", gate.session) != gate.session:
                 return error(409, "工作区已重新启动，请保留未保存的内容并刷新页面后再操作。")
+            if "/campaigns" in path and (len(size) > 5 or int(size) > 16384):
+                return error(413, "活动请求过大，请缩短内容。")
             if "/calendar" in path and (len(size) > 5 or int(size) > 8192):
                 return error(413, "排期请求过大，请缩短选题与备注。")
             if "/intelligence" in path and (len(size) > 5 or int(size) > 32768):
@@ -163,6 +166,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查项目与任务编号。")
+        if "/campaigns" in request.url.path:
+            return error(422, "请核对活动日期、平台、目标、金额和操作确认，勿填写凭据。")
         if "/intelligence/briefings" in request.url.path:
             return error(422, "请核对简报日期、版本、推荐序号或调用确认信息。")
         if "/intelligence/feeds" in request.url.path:
@@ -234,6 +239,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(409, "项目设置已变化或名称已占用，请重新核对。")
         if "/calendar" in _request.url.path:
             return error(409, "排期已变化，请刷新日历并核对。")
+        if "/campaigns" in _request.url.path:
+            return error(409, "活动重名或关联已变化，请刷新后核对。")
         if "/intelligence/briefings" in _request.url.path:
             return error(409, "简报或选题状态已变化，请刷新核对。")
         if "/intelligence/feeds" in _request.url.path:
@@ -282,6 +289,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calendar_router)
     app.include_router(intelligence_router)
     app.include_router(briefings_router)
+    app.include_router(campaigns_router)
     app.include_router(feeds_router)
     app.include_router(templates_router)
     app.include_router(images_router)

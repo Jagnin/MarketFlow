@@ -33,7 +33,7 @@ def _editable(db: Session, product_id: int, plan_id: int, version: int) -> Calen
     return plan
 
 
-def _target(db: Session, product_id: int, target: Linked | Idea) -> int | None:
+def lock_target(db: Session, product_id: int, target: Linked | Idea) -> int | None:
     if isinstance(target, Linked):
         # lock_current acquires BEGIN IMMEDIATE before checking the product,
         # exact revision and review event shown in the picker.
@@ -53,7 +53,7 @@ def _saved(db: Session, product_id: int) -> Overview:
 
 
 def schedule(db: Session, product_id: int, body: Create, plan_id: int | None = None) -> Overview:
-    revision_id = _target(db, product_id, body.target)
+    revision_id = lock_target(db, product_id, body.target)
     stage(db, product_id, body, revision_id, plan_id)
     return _saved(db, product_id)
 

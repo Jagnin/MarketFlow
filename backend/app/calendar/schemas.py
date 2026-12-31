@@ -90,6 +90,7 @@ class Plan(Summary):
     run_id: int | None
     revision: int | None
     record_id: int | None
+    campaign_name: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Draft(Summary):

@@ -10,6 +10,7 @@ export type Publication = Topic & {
   created_at: string; manual: boolean; current: boolean
 }
 export type Plan = Topic & {
+  campaign_name?: string
   id: number; version: number; planned_at: string; note: string
   run_id: number | null; revision: number | null; record_id: number | null
 }

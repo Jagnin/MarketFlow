@@ -10,6 +10,7 @@ Source = Literal[
     "dashboard",
     "assets",
     "calendar",
+    "campaigns",
     "intelligence",
     "prompts",
     "projects",

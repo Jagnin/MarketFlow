@@ -362,3 +362,15 @@ py -3.15 check.py
 5. [前端视图](../frontend/src/features/intelligence/Briefing.tsx)支持日期、版本、来源、去收件箱和费用确认。[Markdown 导出](../frontend/src/features/intelligence/briefingExport.ts)将来源和模型文字作为缩进文本块写入文件，避免直接渲染外部 HTML、链接或配图。
 
 根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests -k brief` 验证简报分析、迁移、恢复、确认票和并发。前端在 `frontend` 运行 `npm run build` 和 `npm test -- briefing.spec.ts`。使用虚构项目及模拟模型，无需真实密钥。
+
+## Phase 6.18 营销活动与推广计划
+
+参阅[使用指南](campaigns.md)和[更新说明](releases/0.1.0-rc.8.md)。沿用现有依赖，未新增后台任务或外部接口。
+
+1. [迁移 0022](../backend/migrations/versions/0022_campaigns.py)新增五张表。排期编号和独立发布记录编号分别作为关联表的主键，从数据库层面防止一份内容被两个活动同时认领。活动引用情报编号，支出用整数分记账，撤销保留原行。
+2. [活动写入](../backend/app/campaigns/service.py)在取得 SQLite 写锁后核对项目、版本和活动状态。成功写入时版本递增。用两个窗口打开同一活动，先保存一个窗口的费用，再在另一个窗口保存，后一次会收到 409，请刷新后核对。
+3. [计划服务](../backend/app/campaigns/plans.py)复用日历的稿件版本和审核事件校验、选题库的收藏逻辑。新排期、选题状态和活动归属同一事务提交，任何一步失败都会回滚。解除归属不会改原排期的版本。关联后日历能读到活动名称。
+4. [成效统计](../backend/app/campaigns/progress.py)以稿件版本和有效发布记录为准。计划状态通过两次批量查询计算，不复制正文、图片或历史指标。分项缺失返回空值，数值合计返回十进制字符串，前端用 BigInt 格式化，避免大数丢失精度。
+5. [活动工作台](../frontend/src/features/campaigns/Campaigns.tsx)通过项目编号隔离活动。编辑时防误离开，切换页面后用会话存储恢复活动选择。只有明确点选操作才创建排期、关联已有内容或跳转到写稿与发布中心。
+
+从根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests -k "campaign or calendar or intelligence"`，再在 `frontend` 运行 `npm test -- campaigns.spec.ts`。浏览器测试使用虚构活动和临时工作区，核对人工登记与模拟数据隔离、费用、稿件版本及窄屏布局。

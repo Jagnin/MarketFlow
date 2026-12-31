@@ -20,6 +20,8 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## 当前进度
 
+**第十八轮 · [营销活动与推广计划](docs/campaigns.md)**　在「营销活动」按项目设置目标、平台、周期和预算。从情报选题、稿件或已有排期安排内容，跟踪审核进度、支出和分平台成效。模拟发布单列，只有人工登记计入目标。[查看界面](docs/images/campaigns.png) · [更新说明](docs/releases/0.1.0-rc.8.md)
+
 **第十七轮 · [AI 情报分析与每日营销简报](docs/briefings.md)**　在「市场情报 → 每日简报」查看当天的采集情况、行业动向、潜在需求和推荐选题。每项建议可回看依据，核对后再加入选题库。昨日简报在本机自动留存，AI 分析需单独预览确认。[查看界面](docs/images/briefing.png) · [更新说明](docs/releases/0.1.0-rc.7.md)
 
 **第十六轮 · [RSS 订阅与自动采集](docs/feeds.md)**　在「市场情报 → RSS 订阅」添加公开的 RSS 或 Atom 源。默认仅手动采集，确认后可定时检查。收件箱按来源分类并去重，核对摘要和出处后再纳入选题。采集不会调用模型或发帖。[查看界面](docs/images/feeds.png) · [第十三至十六轮更新摘要](docs/releases/0.1.0-rc.6.md)

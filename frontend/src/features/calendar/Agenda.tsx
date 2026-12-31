@@ -66,6 +66,7 @@ function EntryLine({ row, now, actions }: { row: Entry; now: string; actions: Ac
       {record && <p>{record.account_name} · {record.manual ? '本机登记时间，未经平台核验' : '仅本机模拟'}
         {!record.current && ' · 历史版本'}</p>}
       {record && plan && <p>原计划 {plan.planned_at.replace('T', ' ')}</p>}
+      {plan?.campaign_name && <p className="cal-note">所属活动 · {plan.campaign_name}</p>}
       {plan?.note && <p className="cal-note">{plan.note}</p>}
     </div>
     <div className="cal-actions">

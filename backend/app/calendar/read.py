@@ -4,6 +4,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.accounts.models import Account
+from app.campaigns.models import Campaign, PlanLink
 from app.library.models import Document, Version
 from app.publishing.models import Simulation
 from app.review.models import ReviewEvent, Revision
@@ -137,6 +138,16 @@ def overview(db: Session, product_id: int) -> Overview:
                     current=row.current,
                 )
             )
+    if plans:
+        names = dict(
+            db.execute(
+                select(PlanLink.plan_id, Campaign.name)
+                .join(Campaign)
+                .where(Campaign.product_id == product_id)
+            ).all()
+        )
+        for plan in plans:
+            plan.campaign_name = names.get(plan.id)
     plans.sort(key=lambda plan: (plan.planned_at, plan.id))
     records.sort(key=lambda record: record.id, reverse=True)
     return Overview(now=timestamp(), plans=plans, drafts=drafts, records=records)

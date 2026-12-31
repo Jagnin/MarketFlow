@@ -10,6 +10,7 @@ export const sources = {
   system: '系统', settings: '系统设置', backup: '数据备份', database: '数据库',
   assets: '素材中心',
   calendar: '内容日历',
+  campaigns: '营销活动',
   intelligence: '市场情报',
   prompts: '提示词管理',
   projects: '项目设置',

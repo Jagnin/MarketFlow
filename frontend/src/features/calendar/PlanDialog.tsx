@@ -148,6 +148,7 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
         <p>{planLabel(plan)}</p>
       </div>
       <p>取消后，计划将从日历移除。稿件和审核记录会保留。{dirty && '本次未保存的修改将丢失。'}</p>
+      {plan.campaign_name && <p>「{plan.campaign_name}」也将不再统计这条计划。</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="form-actions">
         <button className="button" data-focus disabled={busy} onClick={() => showCancel(false)}>返回编辑</button>
@@ -161,6 +162,7 @@ export function PlanDialog({ product, data, plan, draft, date, close, saved, gua
 
   return <Dialog key="edit" title={plan ? '编辑计划' : '新建计划'} close={dismiss} busy={busy}>
     <form className="calendar-editor" onSubmit={submit}>
+      {plan?.campaign_name && <p className="calendar-original">修改后将同步更新「{plan.campaign_name}」的推广计划。</p>}
       <div className="segmented" role="group" aria-label="计划内容">
         <button type="button" aria-pressed={!linked} disabled={busy} onClick={() => change({ linked: false })}>
           <Lightbulb />新选题</button>

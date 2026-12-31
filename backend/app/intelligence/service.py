@@ -171,31 +171,40 @@ def archive(db: Session, product_id: int, signal_id: int, archived: bool) -> Non
     db.commit()
 
 
-def decide(db: Session, product_id: int, idea_id: int, body: Decision | Schedule) -> None:
-    db.execute(text("BEGIN IMMEDIATE"))
+def editable_idea(db: Session, product_id: int, idea_id: int, version: int) -> Idea:
+    """Validate a selection under the caller's write lock."""
     row = db.get(Idea, idea_id)
     if not row or row.product_id != product_id:
         raise HTTPException(404, "当前项目中找不到这条选题。")
-    if row.version != body.version:
+    if row.version != version:
         raise HTTPException(409, "该选题已在别处更新，请刷新后重试。")
     if row.plan_id:
         plan = db.get(CalendarPlan, row.plan_id)
         if plan and not plan.cancelled_at:
             raise HTTPException(409, "选题已有排期，请先在内容日历中核对。")
+    return row
+
+
+def stage_idea(db: Session, row: Idea, planned_at: str, note: str) -> CalendarPlan:
+    if row.state == "dismissed":
+        raise HTTPException(409, "请先将该选题移回候选。")
+    target = Target(topic=row.topic, channel=row.channel, kind=row.kind)
+    details = Create(planned_at=planned_at, target=target, note=note)
+    plan = calendar.stage(db, row.product_id, details, None)
+    db.flush()
+    row.plan_id = plan.id
+    row.state = "saved"
+    row.version += 1
+    return plan
+
+
+def decide(db: Session, product_id: int, idea_id: int, body: Decision | Schedule) -> None:
+    db.execute(text("BEGIN IMMEDIATE"))
+    row = editable_idea(db, product_id, idea_id, body.version)
     if isinstance(body, Decision):
         row.state = body.state
+        row.version += 1
     else:
-        if row.state == "dismissed":
-            raise HTTPException(409, "请先将该选题移回候选。")
-        target = Target(topic=row.topic, channel=row.channel, kind=row.kind)
-        details = Create(
-            planned_at=body.planned_at,
-            target=target,
-            note=f"市场情报选题 #{row.id} · {row.audience}\n{row.angle}"[:300],
-        )
-        plan = calendar.stage(db, product_id, details, None)
-        db.flush()
-        row.plan_id = plan.id
-        row.state = "saved"
-    row.version += 1
+        note = f"市场情报选题 #{row.id} · {row.audience}\n{row.angle}"[:300]
+        stage_idea(db, row, body.planned_at, note)
     db.commit()
