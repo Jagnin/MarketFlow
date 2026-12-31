@@ -47,6 +47,9 @@ CATALOG = {
         "请检查数据目录下的 logs 文件夹、剩余空间和权限，修复后重启服务。",
     ),
     "settings_saved": Description("info", "已保存工作区设置"),
+    "briefing_failed": Description(
+        "warning", "昨日简报自动留存未完成", "请核对本机磁盘、数据库或稍后在每日简报中手动保存。"
+    ),
     "feed_failed": Description(
         "warning", "订阅源采集未完成", "请到市场情报的 RSS 订阅中核对来源、网络和最近采集结果。"
     ),

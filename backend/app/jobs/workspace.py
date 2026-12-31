@@ -9,6 +9,8 @@ from threading import Lock
 
 from sqlalchemy import Engine
 
+from app.briefings.rollover import running_rollover
+from app.briefings.service import DayLocks
 from app.db import connect, migrate
 from app.events.store import Journal, running_journal
 from app.feeds.collector import Collector
@@ -74,6 +76,7 @@ class Workspace:
     resources: ExitStack
     writes: WriteGate
     feeds: Collector
+    briefing_locks: DayLocks
     clients: int = 0
 
 
@@ -97,9 +100,11 @@ def workspace(folder: Path):
                 stack.enter_context(running_schedule(folder, journal))
                 writes = WriteGate()
                 feeds = stack.enter_context(running_feeds(engine, writes, journal))
+                briefing_locks = DayLocks()
+                stack.enter_context(running_rollover(engine, writes, briefing_locks, journal))
                 journal.emit("system", "service_started")
                 _open[folder] = Workspace(
-                    engine, schema, jobs, journal, stack.pop_all(), writes, feeds
+                    engine, schema, jobs, journal, stack.pop_all(), writes, feeds, briefing_locks
                 )
         current = _open[folder]
         current.clients += 1

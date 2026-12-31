@@ -5,6 +5,7 @@ from alembic import context
 from app.accounts import models as account_models  # noqa: F401
 from app.assets import models as asset_models  # noqa: F401
 from app.assets import templates as asset_templates  # noqa: F401
+from app.briefings import models as briefing_models  # noqa: F401
 from app.calendar import models as calendar_models  # noqa: F401
 from app.db import Base
 from app.feeds import models as feed_models  # noqa: F401

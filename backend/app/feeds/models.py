@@ -38,6 +38,7 @@ class Article(Base):
         UniqueConstraint("feed_id", "identity", name="uq_article_origin"),
         CheckConstraint("state IN ('pending','dismissed','saved')", name="ck_article_state"),
         Index("ix_article_inbox", "product_id", "state", "id"),
+        Index("ix_feed_day", "product_id", "collected_at"),
         {"sqlite_autoincrement": True},
     )
 

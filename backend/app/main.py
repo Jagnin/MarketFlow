@@ -12,6 +12,8 @@ from . import __version__
 from .accounts.api import router as accounts_router
 from .assets.api import router as images_router
 from .assets.templates import router as templates_router
+from .briefings.api import router as briefings_router
+from .briefings.generation import Prepared as PreparedBriefing
 from .calendar.api import router as calendar_router
 from .config import DIST, Settings
 from .dashboard.api import router as dashboard_router
@@ -64,6 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.confirmations = Confirmations()
             application.state.plan_confirmations = TicketStore[PreparedPlan]()
             application.state.intelligence_confirmations = TicketStore[PreparedIdeas]()
+            application.state.briefing_confirmations = TicketStore[PreparedBriefing]()
+            application.state.briefing_locks = local.briefing_locks
             application.state.art_receipts = deque(maxlen=64)
             application.state.jobs = local.jobs
             application.state.feeds = local.feeds
@@ -159,6 +163,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(422, "请核对设置版本、生成方式、预算金额和绘图开关。")
         if "/jobs" in request.url.path:
             return error(422, "请检查项目与任务编号。")
+        if "/intelligence/briefings" in request.url.path:
+            return error(422, "请核对简报日期、版本、推荐序号或调用确认信息。")
         if "/intelligence/feeds" in request.url.path:
             return error(
                 422, "请核对订阅设置。仅支持公开 HTTPS 订阅地址和默认端口，请勿填写凭据或私人链接。"
@@ -228,6 +234,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(409, "项目设置已变化或名称已占用，请重新核对。")
         if "/calendar" in _request.url.path:
             return error(409, "排期已变化，请刷新日历并核对。")
+        if "/intelligence/briefings" in _request.url.path:
+            return error(409, "简报或选题状态已变化，请刷新核对。")
         if "/intelligence/feeds" in _request.url.path:
             return error(409, "订阅或收件箱已变化，请刷新后核对。")
         if "/prompts" in _request.url.path:
@@ -273,6 +281,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(calendar_router)
     app.include_router(intelligence_router)
+    app.include_router(briefings_router)
     app.include_router(feeds_router)
     app.include_router(templates_router)
     app.include_router(images_router)

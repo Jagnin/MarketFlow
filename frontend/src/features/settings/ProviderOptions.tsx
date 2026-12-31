@@ -52,7 +52,7 @@ export function PlanningChoice({ saved, draft, busy, change }: Props) {
   const current = saved.providers?.find(p => p.id === planning)
   if (!current) return null
   return <div className="settings-planning">
-    <label>图文策划与智能选题
+    <label>图文策划、智能选题与每日简报
       <select aria-label="图文策划模型" disabled={busy} value={draft.planning_generator ?? ''}
         onChange={event => change({ planning_generator: (event.target.value || null) as ProviderId | null })}>
         <option value="">跟随写稿（{providerName(saved, draft.generator)}）</option>

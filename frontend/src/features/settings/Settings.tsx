@@ -154,7 +154,7 @@ export function Settings({ guard }: { guard: (dirty: boolean) => void }) {
     {confirm && saved && <Dialog title="恢复默认设置" busy={busy} close={() => ask(false)}>
       <div className="settings-confirm">
         <p>将移除本工作区的自定义设置，放弃未保存的修改，重新使用本机配置。</p>
-        <p>写稿选用{providerName(saved, saved.defaults.generator)}，图文策划与智能选题
+        <p>写稿选用{providerName(saved, saved.defaults.generator)}，图文策划、智能选题与每日简报
           {saved.defaults.planning_generator ? '选用' + providerName(saved, saved.defaults.planning_generator) : '跟随写稿'}，
           每日上限 {yuan(saved.defaults.daily_limit)}，每月上限 {yuan(saved.defaults.monthly_limit)}，
           {saved.defaults.local_art ? '允许' : '关闭'}本机绘图。</p>

@@ -6,7 +6,7 @@ export type Interval = 7 | 30
 export type Destination = 'board' | 'queue' | 'jobs' | 'accounts' | 'publish' | 'settings'
 export type Navigate = (page: Destination) => void
 
-export type Cost = { kind: 'writing' | 'plan' | 'intelligence'; estimated_micro: number; held_micro: number }
+export type Cost = { kind: 'writing' | 'plan' | 'intelligence' | 'briefing'; estimated_micro: number; held_micro: number }
 export type Operations = {
   production: { day: string; drafts: number }[]
   review: { draft: number; pending: number; approved: number; returned: number }

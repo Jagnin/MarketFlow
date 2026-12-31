@@ -20,6 +20,8 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 
 ## 当前进度
 
+**第十七轮 · [AI 情报分析与每日营销简报](docs/briefings.md)**　在「市场情报 → 每日简报」查看当天的采集情况、行业动向、潜在需求和推荐选题。每项建议可回看依据，核对后再加入选题库。昨日简报在本机自动留存，AI 分析需单独预览确认。[查看界面](docs/images/briefing.png) · [更新说明](docs/releases/0.1.0-rc.7.md)
+
 **第十六轮 · [RSS 订阅与自动采集](docs/feeds.md)**　在「市场情报 → RSS 订阅」添加公开的 RSS 或 Atom 源。默认仅手动采集，确认后可定时检查。收件箱按来源分类并去重，核对摘要和出处后再纳入选题。采集不会调用模型或发帖。[查看界面](docs/images/feeds.png) · [第十三至十六轮更新摘要](docs/releases/0.1.0-rc.6.md)
 
 **第十五轮 · [市场情报与智能选题](docs/intelligence.md)**　在「市场情报」录入线索或摘录项目资料，选取 1 到 5 条情报生成三个选题。可展开核对来源，再决定收藏、写稿或加入日历。模板支持离线使用。AI 选题需预览并确认，费用计入工作区预算。[查看界面](docs/images/intelligence.png) · [更新说明](docs/releases/0.1.0-rc.5.md)
@@ -89,7 +91,7 @@ py -3.15 run.py
 
 本机绘图需要单独安装约 6.7 GB 文件，日常启动不会自动下载模型。详见 [账号与本机绘图](docs/local-art.md)。
 
-启用模型前，请先阅读[供应商配置](docs/providers.md)和[写稿与费用说明](docs/writing.md)。写稿每份调用一次，图文策划和智能选题各自每组调用一次，所有项目的云端请求共用预算。确认前请核对模型、接收地址、发送内容和预估费用。模型调用、稿件批准、对外发布各自需要授权。
+启用模型前，请先阅读[供应商配置](docs/providers.md)和[写稿与费用说明](docs/writing.md)。写稿和 AI 简报每份调用一次，图文策划和智能选题各自每组调用一次，所有项目的云端请求共用预算。确认前请核对模型、接收地址、发送内容和预估费用。模型调用、稿件批准、对外发布各自需要授权。
 
 ## 文档
 

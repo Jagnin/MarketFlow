@@ -9,11 +9,12 @@ type Props = {
   product: number
   guard: (value: boolean) => void
   back: () => void
+  backLabel?: string
 }
 
 const initial: Filter = { state: 'pending', offset: 0 }
 
-export function Feeds({ product, guard, back }: Props) {
+export function Feeds({ product, guard, back, backLabel = '返回情报库' }: Props) {
   const [filter, setFilter] = useState(initial)
   const [data, update] = useState<Inbox>()
   const [loading, load] = useState(true)
@@ -107,7 +108,7 @@ export function Feeds({ product, guard, back }: Props) {
       <div className="intel-actions">
         <button className="icon" disabled={busy} onClick={() => change(filter)}
           title="刷新订阅与收件箱" aria-label="刷新订阅与收件箱"><RefreshCw className={loading ? 'spin' : ''} /></button>
-        <button className="button" disabled={writing} onClick={back}><ArrowLeft />返回情报库</button>
+        <button className="button" disabled={writing} onClick={back}><ArrowLeft />{backLabel}</button>
         <button className="button primary" disabled={busy || !data || data.feeds.length >= 20}
           onClick={() => { reset(); edit('add') }}><Plus />添加订阅</button>
       </div>

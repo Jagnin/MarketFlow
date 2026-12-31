@@ -43,7 +43,7 @@ class JobCounts(BaseModel):
 
 
 class Cost(BaseModel):
-    kind: Literal["writing", "plan", "intelligence"]
+    kind: Literal["writing", "plan", "intelligence", "briefing"]
     estimated_micro: int
     held_micro: int
 
@@ -128,6 +128,7 @@ def _costs(db: Session, product_id: int, start: date, stop: date) -> list[Cost]:
         ("writing", DraftRun),
         ("plan", PlanCharge),
         ("intelligence", IntelCharge),
+        ("briefing", IntelCharge),
     ):
         total = func.sum(charge.cost_micro)
         query = select(
@@ -135,7 +136,7 @@ def _costs(db: Session, product_id: int, start: date, stop: date) -> list[Cost]:
             total.filter(charge.input_tokens.is_(None)),
         ).select_from(charge)
         if charge is IntelCharge:
-            query = query.where(IntelCharge.product_id == product_id)
+            query = query.where(IntelCharge.product_id == product_id, IntelCharge.kind == kind)
         else:
             if charge is PlanCharge:
                 query = query.join(Revision)

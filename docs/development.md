@@ -350,3 +350,15 @@ py -3.15 check.py
 4. [前端](../frontend/src/features/intelligence/Feeds.tsx)在原市场情报页切换视图。开发时使用虚构数据。[浏览器测试工厂](../backend/tests/browser_app.py)只在 Playwright 服务进程替换下载函数，未识别的源直接报错。生产入口不能导入测试工厂。
 
 执行 `.\.venv\Scripts\python.exe -m pytest backend/tests -k feed` 检查订阅模块。前端在 `frontend` 目录执行 `npm run build` 与 `npm test -- feeds.spec.ts`。全套回归在根目录运行 `py -3.15 check.py`。
+
+## Phase 6.17 每日营销简报
+
+先看[每日简报操作指南](briefings.md)和[更新说明](releases/0.1.0-rc.7.md)。本轮沿用现有依赖。
+
+1. [查询模块](../backend/app/briefings/read.py)在同一事务读取项目偏好、当天未归档情报与 RSS 数量。[本地分析](../backend/app/briefings/analysis.py)只对入库情报评分。用于核对版本的指纹由规则版本、项目编号、日期、定位和有序情报编号生成。情报原文不可变。只有入选依据或定位变化时才产生新输入。
+2. [迁移 0021](../backend/migrations/versions/0021_briefings.py)增加版本、引用、采纳关系三张表和按项目、日期统计收件箱的索引。旧费用默认归到智能选题。简报与选题共用[计费处理](../backend/app/intelligence/billing.py)，每次确认先写预留，释放数据库写锁后才请求模型。记录回执后再解析内容并重查输入。每日简报与智能选题各自使用独立的确认票。
+3. [自动留存](../backend/app/briefings/rollover.py)只使用本地规则。在启动和北京时间跨日时检查昨天，每个项目独立处理。等待工作区恢复时暂停写入。失败或其他操作占用时，约 15 分钟后再检查。后台留存和人工保存共用每个项目、日期的互斥锁和每日版本上限。
+4. [简报服务](../backend/app/briefings/service.py)只接受已保存简报的编号和推荐序号。采纳时检查来源的项目、日期和归档状态，在单个事务中关联选题。重复采纳返回已有关系，不修改既有选题状态。
+5. [前端视图](../frontend/src/features/intelligence/Briefing.tsx)支持日期、版本、来源、去收件箱和费用确认。[Markdown 导出](../frontend/src/features/intelligence/briefingExport.ts)将来源和模型文字作为缩进文本块写入文件，避免直接渲染外部 HTML、链接或配图。
+
+根目录运行 `.\.venv\Scripts\python.exe -m pytest backend/tests -k brief` 验证简报分析、迁移、恢复、确认票和并发。前端在 `frontend` 运行 `npm run build` 和 `npm test -- briefing.spec.ts`。使用虚构项目及模拟模型，无需真实密钥。

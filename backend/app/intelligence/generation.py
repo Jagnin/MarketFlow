@@ -7,15 +7,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.projects.service import current
-from app.providers import client
 from app.providers.catalog import MAX_OUTPUT
-from app.system.preferences import check_billing
 from app.writing import service as writing
 from app.writing.api import require_provider
 from app.writing.schemas import Confirmation, Preview
 
 from . import prompt, service
-from .models import IntelCharge
+from .billing import dispatch
 from .schemas import Brief
 
 
@@ -81,25 +79,16 @@ def confirm(request: Request, db: Session, product_id: int, body: Confirmation) 
     if item.product_id != product_id:
         raise HTTPException(409, "确认与当前项目不符，请重新预览。")
     _recheck(db, item)
-    check_billing(db, settings)
-    now = writing.timestamp()
-    writing.check_budget(writing.budget(db, settings, now), item.estimate)
     provider = settings.target(planning=True)
-    charge = IntelCharge(
-        product_id=product_id, created_at=now, model=provider.record_name, cost_micro=item.estimate
+    result, note = dispatch(
+        db,
+        settings,
+        product_id,
+        kind="intelligence",
+        messages=item.messages,
+        estimate=item.estimate,
+        max_tokens=MAX_OUTPUT,
     )
-    db.add(charge)
-    db.commit()  # Reserve before I/O. A missing receipt keeps this reservation.
-
-    result = client.complete(provider, item.messages, max_tokens=MAX_OUTPUT)
-    if result.usage:
-        charge.input_tokens = result.usage.prompt_tokens
-        charge.output_tokens = result.usage.completion_tokens
-        charge.cost_micro = result.usage.cost(provider)
-        db.commit()  # Billing survives invalid output and concurrent signal changes.
-    note = "已按回执估算用量。" if result.usage else "无用量回执，保留预算预留。"
-    if provider.local:
-        note = "本机推理未计入云端费用。"
     ideas = (
         prompt.parse(result.body, item.brief.signal_ids, provider.key)
         if result.body and not result.error

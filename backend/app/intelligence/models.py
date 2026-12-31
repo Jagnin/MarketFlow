@@ -56,6 +56,7 @@ class IntelCharge(Base):
     __tablename__ = "intelligence_charges"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(server_default="intelligence")
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     created_at: Mapped[str] = mapped_column(index=True)
     model: Mapped[str]

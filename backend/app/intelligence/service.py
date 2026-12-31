@@ -63,10 +63,13 @@ def _template_exists(db: Session, product_id: int, body: Brief, proposals: list[
     return all((p.topic, tuple(p.signal_ids)) in existing for p in proposals)
 
 
-def store(db: Session, product_id: int, body: Brief, proposals: list[Proposal], model: str) -> None:
+def store(
+    db: Session, product_id: int, body: Brief, proposals: list[Proposal], model: str
+) -> list[int]:
     if model == "mock" and _template_exists(db, product_id, body, proposals):
         raise HTTPException(409, "同一组情报和要求已生成模板选题，请查看候选、收藏或已忽略。")
     now = timestamp()
+    stored = []
     for item in proposals:
         if not set(item.signal_ids) <= set(body.signal_ids):
             raise HTTPException(422, "选题引用了未选中的情报。")
@@ -79,10 +82,12 @@ def store(db: Session, product_id: int, body: Brief, proposals: list[Proposal], 
         )
         db.add(row)
         db.flush()
+        stored.append(row.id)
         db.add_all(
             Evidence(idea_id=row.id, signal_id=sid, position=i)
             for i, sid in enumerate(item.signal_ids)
         )
+    return stored
 
 
 def overview(db: Session, product_id: int, provider: Provider) -> Overview:

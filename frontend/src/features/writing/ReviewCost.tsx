@@ -58,11 +58,11 @@ export function SetupGuide({ close, product, desk, refresh }: SetupProps) {
 }
 
 type Props = {
-  planning?: boolean; intelligence?: boolean; preview: Preview; busy: boolean; close: () => void; confirm: () => void
+  planning?: boolean; intelligence?: boolean; briefing?: boolean; preview: Preview; busy: boolean; close: () => void; confirm: () => void
   job?: Job; background: () => void
 }
 
-export function ReviewCost({ planning, intelligence, preview, busy, close, confirm, job, background }: Props) {
+export function ReviewCost({ planning, intelligence, briefing, preview, busy, close, confirm, job, background }: Props) {
   const [agreed, setAgreed] = useState(false)
   const submitted = useRef(false)
   const prompts = [preview.messages, ...(preview.additional ?? [])]
@@ -72,7 +72,9 @@ export function ReviewCost({ planning, intelligence, preview, busy, close, confi
   const provider = preview.provider
   const local = provider?.local ?? false
   const name = provider?.name ?? 'DeepSeek'
-  const action = (local ? '确认本机' : '确认付费') + (intelligence ? '生成选题' : planning ? '策划' : '生成')
+  const task = briefing ? '生成简报' : intelligence ? '生成选题' : planning ? '策划' : '生成'
+  const action = (local ? '确认本机' : '确认付费') + task
+  const requirement = briefing ? '简报要求' : intelligence ? '选题要求' : planning ? '图文策划要求' : '共同的系统写作要求'
 
   function approve() {
     if (!agreed || busy || submitted.current) return
@@ -95,7 +97,7 @@ export function ReviewCost({ planning, intelligence, preview, busy, close, confi
       <p className="muted">共 {prompts.length} 次独立调用，每次最多输出 {preview.max_tokens} token。遇到错误会停止。确认有效期 5 分钟。
         {!local && '费用按配置费率估算，实际扣费以服务商账单为准。'}</p>
       {!local && <BudgetNote budget={preview.budget} />}
-      {shared && <details><summary>{intelligence ? '选题要求' : planning ? '图文策划要求' : '共同的系统写作要求'}</summary><pre>{preview.messages[0].content}</pre></details>}
+      {shared && <details><summary>{requirement}</summary><pre>{preview.messages[0].content}</pre></details>}
       {prompts.map((messages, i) => <details open key={i}>
         <summary>第 {i + 1} 次发送的数据</summary>
         {preview.prompt_labels?.[i] && <small>{preview.prompt_labels[i]}</small>}
@@ -116,7 +118,7 @@ export function ReviewCost({ planning, intelligence, preview, busy, close, confi
           {planning ? '转入后台' : '转到任务中心'}
         </button> : <button className="button" disabled={busy} onClick={close}>取消</button>}
         <button className="button primary" disabled={!agreed || busy} onClick={approve}>
-          {busy ? <><LoaderCircle className="spin" />{intelligence ? '正在生成选题…' : planning ? '正在策划…' : '正在写稿…'}</> : <><ShieldCheck />{action}{prompts.length > 1 ? ' ' + prompts.length + ' 份' : ''}</>}
+          {busy ? <><LoaderCircle className="spin" />正在{task === '生成' ? '写稿' : task}…</> : <><ShieldCheck />{action}{prompts.length > 1 ? ' ' + prompts.length + ' 份' : ''}</>}
         </button>
       </div>
     </div>
