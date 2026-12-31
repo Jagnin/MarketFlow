@@ -14,7 +14,7 @@ An AI-powered marketing automation platform with multi-agent collaboration and h
 2. 双击安装程序，点「安装并启动」。默认浏览器会打开本机工作台，之后可从桌面或开始菜单启动。
 3. 选择「体验松页笔记」试写第一份文稿，或新建自己的运营项目。要停止服务，请右键系统托盘中的 MarketFlow 图标，选择「安全退出」。
 
-安装版使用独立的数据目录，升级和卸载均保留个人数据。请参阅[安装与使用指南](docs/windows.md)和 [v0.1.0-rc.2 更新说明](docs/releases/0.1.0-rc.2.md)。
+安装版使用独立的数据目录，升级和卸载均保留个人数据。请参阅[安装与使用指南](docs/windows.md)和 [v0.1.0-rc.8 更新说明](docs/releases/0.1.0-rc.8.md)。
 
 ![安装版首次使用引导，展示虚构的松页笔记](docs/images/windows-first-run.png)
 
